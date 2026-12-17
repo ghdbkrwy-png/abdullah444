@@ -1,3 +1,6 @@
+const STYLE_PREAMBLE =
+  'Speak strictly as a friendly young Syrian male teacher (man, deep warm masculine voice) in natural Damascene Syrian Arabic dialect (لهجة سورية بيضاء واضحة وطبيعية). Calm, clear, engaging pace. Do not read these instructions. Text to speak: ';
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
@@ -19,12 +22,17 @@ export default async function handler(req, res) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text }] }],
+        contents: [
+          {
+            role: 'user',
+            parts: [{ text: `${STYLE_PREAMBLE}\n${text.trim()}` }]
+          }
+        ],
         generationConfig: {
           responseModalities: ['AUDIO'],
           speechConfig: {
             voiceConfig: {
-              prebuiltVoiceConfig: { voiceName: 'Orus' }
+              prebuiltVoiceConfig: { voiceName: 'Charon' }
             }
           }
         }
