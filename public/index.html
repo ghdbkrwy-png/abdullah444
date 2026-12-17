@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>WIU AI</title>
+  <meta name="theme-color" content="#1d1b24" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="WIU AI" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-paper: #f6f6fb;
+      --dot-color: #dcd7ea;
+      --ink: #382d49;
+      --violet: #8d79e0;
+      --green: #2e8b57;
+      --dark-pill: #1d1b24;
+    }
+
+    * {
+      font-family: 'Tajawal', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background-color: var(--bg-paper);
+      color: var(--ink);
+    }
+
+    .notebook-bg {
+      background-color: var(--bg-paper);
+      background-image: radial-gradient(var(--dot-color) 1.35px, transparent 1.35px);
+      background-size: 22px 22px;
+    }
+
+    .math-font {
+      font-family: 'Patrick Hand', 'Tajawal', sans-serif;
+      letter-spacing: 0.3px;
+    }
+
+    /* Custom cute WIU AI pet breathing & blinking */
+    @keyframes petFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-1.5px); }
+    }
+    @keyframes petSpeakRing {
+      0% { box-shadow: 0 0 0 0 rgba(141, 121, 224, 0.55); }
+      70% { box-shadow: 0 0 0 8px rgba(141, 121, 224, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(141, 121, 224, 0); }
+    }
+    @keyframes petBlink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      95% { transform: scaleY(0.12); }
+    }
+    .pet-body-idle {
+      animation: petFloat 3.4s ease-in-out infinite;
+      transform-origin: center;
+    }
+    .pet-eye {
+      animation: petBlink 4.8s ease-in-out infinite;
+      transform-origin: center;
+    }
+    .pet-speaking {
+      animation: petSpeakRing 1.3s ease-out infinite;
+    }
+
+    @keyframes micPulse {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+      70% { box-shadow: 0 0 0 9px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .mic-recording {
+      background-color: #dc2626 !important;
+      animation: micPulse 1.2s infinite;
+    }
+
+    /* Clean subtle scrollbar for tall mobile board */
+    .board-scroll::-webkit-scrollbar { width: 4px; }
+    .board-scroll::-webkit-scrollbar-thumb {
+      background: #cfc9df;
+      border-radius: 999px;
+    }
+    .board-scroll::-webkit-scrollbar-track { background: transparent; }
+
+    /* Mobile safe areas */
+    .safe-top { padding-top: max(10px, env(safe-area-inset-top)); }
+    .safe-bottom { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+
+    .dark-btn {
+      background-color: var(--dark-pill);
+      color: #ffffff;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.14s ease, opacity 0.15s ease, background-color 0.15s ease;
+    }
+    .dark-btn:active { transform: scale(0.92); }
+    .dark-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+  </style>
+</head>
+<body class="notebook-bg flex flex-col">
+
+  <!-- Full-Screen Centered Mobile-First Shell -->
+  <div class="relative flex-1 flex flex-col w-full max-w-[540px] mx-auto h-full overflow-hidden">
+
+    <!-- Top Floating Bar (Mirrors Reference Layout) -->
+    <header dir="ltr" class="safe-top px-3.5 pb-2 flex items-center justify-between gap-2 z-30 shrink-0">
+      <div class="flex items-center gap-2.5">
+        <!-- WIU AI Original Cute Study Pet Mascot -->
+        <button type="button" id="pet-badge" class="w-12 h-12 rounded-full bg-[#1d1b24] p-[3px] flex items-center justify-center shrink-0 shadow-md transition" title="WIU AI">
+          <div class="w-full h-full rounded-full bg-[#8d79e0] flex items-center justify-center overflow-hidden">
+            <svg width="38" height="38" viewBox="0 0 64 64" fill="none" aria-label="WIU AI Mascot">
+              <g class="pet-body-idle">
+                <!-- Little rounded bunny/fox ears -->
+                <path d="M19 26 L16 11 C15.8 9.2 18.2 8.2 19.6 9.4 L28 17" fill="#ffffff" stroke="#1d1b24" stroke-width="2.6" stroke-linejoin="round" />
+                <path d="M20.5 23 L19.1 14 L25 19" fill="#c4b5fd" />
+                <path d="M45 26 L48 11 C48.2 9.2 45.8 8.2 44.4 9.4 L36 17" fill="#ffffff" stroke="#1d1b24" stroke-width="2.6" stroke-linejoin="round" />
+                <path d="M43.5 23 L44.9 14 L39 19" fill="#c4b5fd" />
+                <!-- Soft plump head/body -->
+                <ellipse cx="32" cy="36" rx="19" ry="17" fill="#ffffff" stroke="#1d1b24" stroke-width="2.6" />
+                <!-- Cute rosy cheeks -->
+                <ellipse cx="20.5" cy="39.5" rx="3.5" ry="2" fill="#f5b7d5" opacity="0.85" />
+                <ellipse cx="43.5" cy="39.5" rx="3.5" ry="2" fill="#f5b7d5" opacity="0.85" />
+                <!-- Big expressive eyes -->
+                <g class="pet-eye" style="transform-origin: 24.5px 34px;">
+                  <ellipse cx="24.5" cy="34" rx="4.2" ry="5.5" fill="#1d1b24" />
+                  <circle cx="26" cy="32" r="1.6" fill="#ffffff" />
+                </g>
+                <g class="pet-eye" style="transform-origin: 39.5px 34px;">
+                  <ellipse cx="39.5" cy="34" rx="4.2" ry="5.5" fill="#1d1b24" />
+                  <circle cx="41" cy="32" r="1.6" fill="#ffffff" />
+                </g>
+                <!-- Tiny gentle smile -->
+                <path d="M29 41.5 Q32 44.2 35 41.5" stroke="#1d1b24" stroke-width="2.2" stroke-linecap="round" fill="none" />
+              </g>
+            </svg>
+          </div>
+        </button>
+
+        <!-- Play / Pause -->
+        <button type="button" id="play-btn" class="dark-btn w-10 h-10 shadow-md" title="تشغيل / إيقاف" disabled>
+          <svg id="play-icon" width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+        </button>
+
+        <!-- Mute / Unmute -->
+        <button type="button" id="mute-btn" class="dark-btn w-10 h-10 shadow-md" title="كتم / تشغيل الصوت">
+          <svg id="mute-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+        </button>
+
+        <!-- Download Board as PNG -->
+        <button type="button" id="download-btn" class="dark-btn w-10 h-10 shadow-md" title="حفظ السبورة كصورة" disabled>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Close / Reset Board Button -->
+      <button type="button" id="reset-btn" class="dark-btn w-10 h-10 shadow-md" title="درس جديد / مسح السبورة">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+    </header>
+
+    <!-- Status / Error Toast -->
+    <div id="status-banner" class="hidden mx-3.5 mb-2 rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-bold flex items-center justify-between gap-2 shadow-sm border z-30 shrink-0">
+      <span id="status-text"></span>
+      <button type="button" id="status-close" class="text-current opacity-70 hover:opacity-100 px-1 text-lg leading-none">&times;</button>
+    </div>
+
+    <!-- Main Scrollable Tall Portrait Whiteboard Stage -->
+    <main id="board-stage" class="relative flex-1 w-full overflow-y-auto overflow-x-hidden board-scroll px-2 pb-2 flex flex-col items-center">
+
+      <!-- Clean Minimal Welcome State (No Demo Buttons) -->
+      <div id="empty-state" class="my-auto flex flex-col items-center justify-center text-center px-6 py-10 select-none">
+        <div class="w-20 h-20 rounded-full bg-[#8d79e0]/15 border-2 border-[#8d79e0]/30 flex items-center justify-center mb-4">
+          <svg width="52" height="52" viewBox="0 0 64 64" fill="none">
+            <g class="pet-body-idle">
+              <path d="M19 26 L16 11 C15.8 9.2 18.2 8.2 19.6 9.4 L28 17" fill="#ffffff" stroke="#382d49" stroke-width="2.6" stroke-linejoin="round" />
+              <path d="M20.5 23 L19.1 14 L25 19" fill="#c4b5fd" />
+              <path d="M45 26 L48 11 C48.2 9.2 45.8 8.2 44.4 9.4 L36 17" fill="#ffffff" stroke="#382d49" stroke-width="2.6" stroke-linejoin="round" />
+              <path d="M43.5 23 L44.9 14 L39 19" fill="#c4b5fd" />
+              <ellipse cx="32" cy="36" rx="19" ry="17" fill="#ffffff" stroke="#382d49" stroke-width="2.6" />
+              <ellipse cx="20.5" cy="39.5" rx="3.5" ry="2" fill="#f5b7d5" opacity="0.85" />
+              <ellipse cx="43.5" cy="39.5" rx="3.5" ry="2" fill="#f5b7d5" opacity="0.85" />
+              <g class="pet-eye" style="transform-origin: 24.5px 34px;">
+                <ellipse cx="24.5" cy="34" rx="4.2" ry="5.5" fill="#382d49" />
+                <circle cx="26" cy="32" r="1.6" fill="#ffffff" />
+              </g>
+              <g class="pet-eye" style="transform-origin: 39.5px 34px;">
+                <ellipse cx="39.5" cy="34" rx="4.2" ry="5.5" fill="#382d49" />
+                <circle cx="41" cy="32" r="1.6" fill="#ffffff" />
+              </g>
+              <path d="M29 41.5 Q32 44.2 35 41.5" stroke="#382d49" stroke-width="2.2" stroke-linecap="round" fill="none" />
+            </g>
+          </svg>
+        </div>
+        <h1 class="text-3xl font-extrabold text-[#382d49] tracking-wide mb-1">WIU AI</h1>
+        <div class="w-28 h-[3px] rounded-full bg-[#8d79e0] mb-4"></div>
+        <p class="text-[15px] font-medium text-[#382d49]/80 max-w-xs leading-relaxed">
+          اكتب أي سؤال أو مسألة، أو التقط صورة لصفحتك بالأسفل، وسأشرحها لك خطوة بخطوة على السبورة.
+        </p>
+      </div>
+
+      <!-- Loading Indicator -->
+      <div id="loading-state" class="hidden my-auto flex flex-col items-center justify-center gap-3 py-12 select-none">
+        <div class="w-10 h-10 rounded-full border-4 border-[#8d79e0]/25 border-t-[#8d79e0] animate-spin"></div>
+        <p class="text-sm font-bold text-[#382d49]">جاري تجهيز الشرح والسبورة...</p>
+      </div>
+
+      <!-- Tall Hand-Drawn Vector SVG Whiteboard (600x960 logical portrait coordinates) -->
+      <div id="svg-wrapper" class="hidden w-full flex-1 flex items-start justify-center">
+        <svg id="ai-svg" viewBox="0 0 600 960" preserveAspectRatio="xMidYMin meet" class="w-full h-auto block max-w-[540px]">
+          <defs id="svg-defs">
+            <!-- Gentle organic ink feel filter -->
+            <filter id="sketch-soft" x="-4%" y="-4%" width="108%" height="108%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" result="noise" />
+              <feDisplacementMap in="SourceGraphic" in2="noise" scale="0.9" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+          </defs>
+          <g id="svg-layer" filter="url(#sketch-soft)"></g>
+          <!-- Animated Marker Pen Tip Cursor -->
+          <g id="pen-cursor" style="display:none; pointer-events:none;">
+            <circle cx="0" cy="0" r="10" fill="rgba(141,121,224,0.28)" />
+            <circle cx="0" cy="0" r="4" fill="#382d49" stroke="#ffffff" stroke-width="1.5" />
+          </g>
+        </svg>
+      </div>
+    </main>
+
+    <!-- Bottom Floating Action Row + Dark Pill Input Bar (Mirrors Reference Layout) -->
+    <footer class="safe-bottom px-3.5 pt-1.5 z-30 shrink-0 flex flex-col gap-2">
+
+      <!-- Subtle Step Caption (only shown while lesson is active) -->
+      <div id="caption-box" class="hidden bg-white/80 backdrop-blur-sm border border-[#dcd7ea] rounded-2xl px-3.5 py-2 flex items-start gap-2 shadow-sm">
+        <span id="speaking-dot" class="w-2 h-2 rounded-full bg-[#8d79e0] mt-2 shrink-0 opacity-40"></span>
+        <p id="caption-text" class="text-[13px] font-medium text-[#382d49] leading-relaxed flex-1"></p>
+      </div>
+
+      <!-- Delicate Continue ("متابعة") + Step Counter Row -->
+      <div id="meta-row" class="hidden flex items-center justify-between px-1">
+        <span id="step-counter" class="text-[12px] font-bold text-[#382d49]/65"></span>
+        <button type="button" id="continue-btn" class="inline-flex items-center gap-1.5 text-[13px] font-bold text-[#382d49] hover:text-[#8d79e0] active:scale-95 transition">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 3l14 9-7 2-3 7z" />
+          </svg>
+          <span>متابعة</span>
+        </button>
+      </div>
+
+      <!-- Attached Image Preview Pill -->
+      <div id="image-preview-bar" class="hidden items-center gap-2.5 bg-white border border-[#dcd7ea] rounded-2xl p-2 shadow-sm">
+        <img id="image-preview-thumb" src="" alt="معاينة الصورة" class="w-11 h-11 object-cover rounded-xl border border-[#dcd7ea] shrink-0" />
+        <div class="flex-1 min-w-0">
+          <p id="image-preview-name" class="text-xs font-bold text-[#382d49] truncate">صورة مرفقة</p>
+          <p class="text-[11px] text-[#382d49]/65">جاهزة للتحليل والشرح</p>
+        </div>
+        <button type="button" id="remove-image-btn" class="w-7 h-7 rounded-full bg-[#f3f0fa] text-[#382d49] hover:bg-rose-100 hover:text-rose-700 flex items-center justify-center font-bold text-base shrink-0">&times;</button>
+      </div>
+
+      <!-- Dark Pill Bar + Standalone Circular Send & Mic Buttons -->
+      <form id="ask-form" class="flex items-center gap-2">
+        <div class="flex-1 min-w-0 h-[52px] rounded-full bg-[#1d1b24] px-3 flex items-center gap-1.5 shadow-lg">
+          <!-- Pencil Icon (Decorative focus helper) -->
+          <span class="w-7 h-7 text-white/55 flex items-center justify-center shrink-0 pointer-events-none">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+            </svg>
+          </span>
+
+          <!-- Text Input -->
+          <input id="topic-input" type="text" placeholder="اطرح سؤالاً متابعاً..." autocomplete="off"
+            class="flex-1 min-w-0 bg-transparent text-white placeholder:text-white/50 text-[15px] font-medium outline-none px-1" />
+
+          <!-- Camera / Image Upload Label -->
+          <label for="image-input" class="cursor-pointer w-9 h-9 rounded-full text-white/90 hover:text-white flex items-center justify-center shrink-0 transition active:scale-90" title="إرفاق صورة">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
+            <input id="image-input" type="file" accept="image/*" class="sr-only" />
+          </label>
+        </div>
+
+        <!-- Standalone Circular Voice Mic Button -->
+        <button type="button" id="mic-btn" class="dark-btn w-[50px] h-[50px] shadow-lg shrink-0" title="تحدث بالمايكروفون">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+            <line x1="12" y1="19" x2="12" y2="23" />
+            <line x1="8" y1="23" x2="16" y2="23" />
+          </svg>
+        </button>
+
+        <!-- Standalone Circular Send Button -->
+        <button type="submit" id="submit-btn" class="w-[50px] h-[50px] rounded-full bg-[#8d79e0] hover:bg-[#7c66d6] active:scale-90 text-white shadow-lg flex items-center justify-center shrink-0 transition disabled:opacity-50" title="إرسال">
+          <svg id="submit-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="transform: rotate(180deg);">
+            <line x1="22" y1="2" x2="11" y2="13" />
+            <polygon points="22 2 15 22 11 13 2 9 22 2" />
+          </svg>
+          <svg id="submit-spinner" width="20" height="20" class="hidden animate-spin" viewBox="0 0 24 24" fill="none">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+            <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
+          </svg>
+        </button>
+      </form>
+    </footer>
+  </div>
+
+  <script src="./app.js" defer></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
