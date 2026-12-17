@@ -486,9 +486,6 @@
           } catch (_) {}
           currentAudioSource = null;
         }
-        if ('speechSynthesis' in window) {
-          try { window.speechSynthesis.cancel(); } catch (_) {}
-        }
         speakingDot.classList.remove('bg-emerald-400', 'animate-pulse');
         speakingDot.classList.add('bg-slate-500');
       }
@@ -523,120 +520,101 @@
         return buffer;
       }
 
+      function sleep(ms) {
+        return new Promise((r) => setTimeout(r, ms));
+      }
+
       async function fetchTtsBuffer(text, sessionId) {
         if (!text) return null;
-        try {
-          const res = await fetch('/api/tts', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ text })
-          });
-          if (!res.ok) return null;
-          const data = await res.json();
-          if (sessionId !== playbackSessionId || !data.audioBase64) return null;
-          ensureAudioContext();
-          return await decodeAudioPayload(data.audioBase64, data.mimeType);
-        } catch (_) {
-          return null;
+        const maxAttempts = 3;
+        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+          if (sessionId !== playbackSessionId) return null;
+          try {
+            const res = await fetch('/api/tts', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ text })
+            });
+            if (res.ok) {
+              const data = await res.json();
+              if (sessionId !== playbackSessionId) return null;
+              if (data && data.audioBase64) {
+                ensureAudioContext();
+                const decoded = await decodeAudioPayload(data.audioBase64, data.mimeType);
+                if (decoded) return decoded;
+              }
+            } else if (res.status === 429 || res.status === 503 || res.status >= 500) {
+              if (attempt < maxAttempts) {
+                await sleep(attempt * 1200);
+                continue;
+              }
+            } else {
+              break;
+            }
+          } catch (_) {
+            if (attempt < maxAttempts) {
+              await sleep(attempt * 1000);
+              continue;
+            }
+          }
         }
+        return null;
       }
 
       function getStepAudioPromise(index, sessionId) {
         if (ttsCache.has(index)) return ttsCache.get(index);
         const step = currentLesson?.steps?.[index];
         if (!step) return Promise.resolve(null);
-        const p = fetchTtsBuffer(step.speech, sessionId);
+        const p = fetchTtsBuffer(step.speech, sessionId).then((buf) => {
+          if (!buf) {
+            // Do not permanently cache failures so user can retry cleanly
+            ttsCache.delete(index);
+          }
+          return buf;
+        });
         ttsCache.set(index, p);
         return p;
-      }
-
-      // Prefer a clearly male Arabic voice in offline/preview fallback
-      function pickMaleArabicVoice() {
-        if (!('speechSynthesis' in window)) return null;
-        const voices = window.speechSynthesis.getVoices() || [];
-        const arVoices = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith('ar'));
-        if (arVoices.length === 0) return null;
-        const maleKeywords = ['male', 'maged', 'majed', 'tarik', 'tareq', 'tamer', 'omar', 'naayf', 'shakir', 'hamdan', 'basel', 'laith', 'hamed', 'rami', 'rami'];
-        const maleMatch = arVoices.find((v) => {
-          const n = (v.name || '').toLowerCase();
-          return maleKeywords.some((k) => n.includes(k));
-        });
-        if (maleMatch) return maleMatch;
-        const femaleKeywords = ['female', 'laila', 'salma', 'zariyah', 'fatima', 'amira', 'noura', 'hoda', 'zeina', 'sana'];
-        const nonFemale = arVoices.find((v) => {
-          const n = (v.name || '').toLowerCase();
-          return !femaleKeywords.some((k) => n.includes(k));
-        });
-        return nonFemale || arVoices[0];
-      }
-
-      function playSpeechFallback(text, sessionId) {
-        return new Promise((resolve) => {
-          if (sessionId !== playbackSessionId) return resolve();
-          speakingDot.classList.remove('bg-slate-500');
-          speakingDot.classList.add('bg-emerald-400', 'animate-pulse');
-
-          if ('speechSynthesis' in window) {
-            try {
-              const utter = new SpeechSynthesisUtterance(text);
-              utter.lang = 'ar-SY';
-              utter.rate = 0.98;
-              utter.pitch = 0.86; // Lower masculine pitch
-              const v = pickMaleArabicVoice();
-              if (v) utter.voice = v;
-              let done = false;
-              const finish = () => {
-                if (done) return;
-                done = true;
-                resolve();
-              };
-              utter.onend = finish;
-              utter.onerror = finish;
-              window.speechSynthesis.speak(utter);
-              const estMs = Math.max(3800, Math.min(14000, text.length * 80));
-              setTimeout(finish, estMs);
-              return;
-            } catch (_) {}
-          }
-          const estMs = Math.max(3200, Math.min(10000, text.length * 75));
-          setTimeout(resolve, estMs);
-        });
       }
 
       async function playStepAudio(index, sessionId) {
         const step = currentLesson?.steps?.[index];
         if (!step || !step.speech) return;
 
-        // Prefetch next step while current one plays
-        if (index + 1 < currentLesson.steps.length) {
-          getStepAudioPromise(index + 1, sessionId);
-        }
-
+        // Fetch current step audio FIRST (never collide with prefetch on the same API)
         const buffer = await getStepAudioPromise(index, sessionId);
         if (sessionId !== playbackSessionId || !isPlaying) return;
 
-        if (buffer && audioCtx) {
-          await new Promise((resolve) => {
-            if (sessionId !== playbackSessionId || !isPlaying) return resolve();
-            const source = audioCtx.createBufferSource();
-            source.buffer = buffer;
-            source.connect(audioCtx.destination);
-            currentAudioSource = source;
-            speakingDot.classList.remove('bg-slate-500');
-            speakingDot.classList.add('bg-emerald-400', 'animate-pulse');
-            source.onended = () => {
-              if (currentAudioSource === source) currentAudioSource = null;
-              speakingDot.classList.remove('bg-emerald-400', 'animate-pulse');
-              speakingDot.classList.add('bg-slate-500');
-              resolve();
-            };
-            source.start(0);
-          });
-        } else {
-          await playSpeechFallback(step.speech, sessionId);
+        if (!buffer || !audioCtx) {
+          showStatus('خطأ في توليد الصوت يرجى إعادة المحاولة لاحقاً', 'error');
           speakingDot.classList.remove('bg-emerald-400', 'animate-pulse');
           speakingDot.classList.add('bg-slate-500');
+          // Wait briefly so the step stays visible on the board before stopping or advancing
+          await sleep(800);
+          return false;
         }
+
+        // Now that current audio is ready, gently prefetch next step in the background
+        if (index + 1 < currentLesson.steps.length && !ttsCache.has(index + 1)) {
+          getStepAudioPromise(index + 1, sessionId);
+        }
+
+        await new Promise((resolve) => {
+          if (sessionId !== playbackSessionId || !isPlaying) return resolve();
+          const source = audioCtx.createBufferSource();
+          source.buffer = buffer;
+          source.connect(audioCtx.destination);
+          currentAudioSource = source;
+          speakingDot.classList.remove('bg-slate-500');
+          speakingDot.classList.add('bg-emerald-400', 'animate-pulse');
+          source.onended = () => {
+            if (currentAudioSource === source) currentAudioSource = null;
+            speakingDot.classList.remove('bg-emerald-400', 'animate-pulse');
+            speakingDot.classList.add('bg-slate-500');
+            resolve();
+          };
+          source.start(0);
+        });
+        return true;
       }
 
       // ---------- Live SVG Whiteboard Handwriting & Drawing Engine ----------
@@ -1012,8 +990,13 @@
           // Run progressive writing/drawing animation AND audio in parallel!
           const drawPromise = animateCurrentStep(i, sessionId);
           const audioPromise = playStepAudio(i, sessionId);
-          await Promise.all([drawPromise, audioPromise]);
+          const [, audioOk] = await Promise.all([drawPromise, audioPromise]);
           if (sessionId !== playbackSessionId || !isPlaying) break;
+          if (audioOk === false) {
+            isPlaying = false;
+            updateControlsUI();
+            break;
+          }
         }
 
         if (sessionId === playbackSessionId) {
