@@ -1,6 +1,10 @@
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 
-const VOICE_NAME = 'ar-SY-LaithNeural';
+// خيارات أخرى قوية لو حبيت تجربها بسطر واحد:
+// 'ar-EG-ShakirNeural' (شاكر - فخم وقوي)
+// 'ar-JO-TaimNeural'   (تيم - شامي/أردني واضح)
+// 'ar-IQ-BasselNeural' (باسل - عميق وراكز)
+const VOICE_NAME = 'ar-SA-HamedNeural';
 
 function escapeXml(str) {
   return String(str)
@@ -27,12 +31,12 @@ export default async function handler(req, res) {
     tts = new MsEdgeTTS();
     await tts.setMetadata(
       VOICE_NAME,
-      OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3
+      OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3
     );
 
     const { audioStream } = tts.toStream(cleanText, {
-      rate: '-4%',
-      pitch: '-2Hz'
+      rate: '+0%',
+      pitch: '+0Hz'
     });
 
     const chunks = [];
