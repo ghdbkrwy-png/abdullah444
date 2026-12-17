@@ -2,8 +2,5 @@
   "name": "ai-whiteboard-vercel",
   "version": "1.0.0",
   "private": true,
-  "type": "module",
-  "dependencies": {
-    "msedge-tts": "^2.1.1"
-  }
+  "type": "module"
 }
