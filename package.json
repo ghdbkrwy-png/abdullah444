@@ -1,6 +1,9 @@
 {
-  "name": "ai-whiteboard-vercel",
+  "name": "wiu-ai-vercel",
   "version": "1.0.0",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "msedge-tts": "^2.1.1"
+  }
 }
