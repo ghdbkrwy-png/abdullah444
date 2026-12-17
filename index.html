@@ -20,16 +20,8 @@
     }
     .board-grid {
       background-color: #ffffff;
-      background-image:
-        radial-gradient(#cbd5e1 1.2px, transparent 1.2px);
+      background-image: radial-gradient(#cbd5e1 1.25px, transparent 1.25px);
       background-size: 24px 24px;
-    }
-    @keyframes fadeSlideIn {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .svg-fade-in {
-      animation: fadeSlideIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     @keyframes pulseRing {
       0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
@@ -39,7 +31,6 @@
     .mic-recording {
       animation: pulseRing 1.3s infinite;
     }
-    /* Custom scrollbar for presets on small screens */
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
@@ -58,7 +49,7 @@
         </div>
         <div>
           <h1 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">السبورة الذكية التفاعلية</h1>
-          <p class="text-[11px] sm:text-xs text-slate-500 font-semibold">شرح تفاعلي بالرسم والصوت خطوة بخطوة</p>
+          <p class="text-[11px] sm:text-xs text-slate-500 font-semibold">شرح متعمق بالكتابة والرسم المباشر مع الصوت</p>
         </div>
       </div>
 
@@ -95,7 +86,7 @@
           <img id="image-preview-thumb" src="" alt="معاينة الصورة المرفقة" class="w-12 h-12 object-cover rounded-lg border border-slate-300 shrink-0" />
           <div class="flex-1 min-w-0">
             <p id="image-preview-name" class="text-xs font-bold text-slate-700 truncate">صورة مرفقة</p>
-            <p class="text-[11px] text-slate-500">سيتم تحليل الصورة وشرحها على السبورة</p>
+            <p class="text-[11px] text-slate-500">سيتم تحليل الصورة وشرحها بالتفصيل على السبورة</p>
           </div>
           <button type="button" id="remove-image-btn" class="w-7 h-7 rounded-lg bg-rose-100 text-rose-600 hover:bg-rose-200 flex items-center justify-center font-bold text-base shrink-0" title="إزالة الصورة">&times;</button>
         </div>
@@ -117,7 +108,7 @@
           </button>
 
           <!-- Text Input -->
-          <input id="topic-input" type="text" placeholder="اكتب سؤالك أو الموضوع اللي حابب نشرحه..." autocomplete="off"
+          <input id="topic-input" type="text" placeholder="اكتب سؤالك أو الموضوع اللي حابب نشرحه بتعمق..." autocomplete="off"
             class="flex-1 min-w-0 h-10 sm:h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm sm:text-base font-semibold text-slate-800 placeholder:text-slate-400" />
 
           <!-- Submit Button -->
@@ -203,7 +194,7 @@
           </div>
           <h2 class="text-lg sm:text-xl font-extrabold text-slate-800 mb-1">أهلاً بك في السبورة الذكية!</h2>
           <p class="text-xs sm:text-sm text-slate-500 max-w-md font-semibold leading-relaxed">
-            اكتب أي مسألة أو سؤال، أو صوّر تمريناً وأرفقه، أو اضغط على أحد الأمثلة بالأعلى لنبدأ الشرح بالرسم والصوت.
+            اكتب أي مسألة أو سؤال، أو صوّر تمريناً وأرفقه، أو اضغط على أحد الأمثلة بالأعلى لنبدأ الشرح بالكتابة والرسم المباشر مع الصوت.
           </p>
         </div>
 
@@ -211,6 +202,11 @@
         <svg id="ai-svg" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet" class="w-full h-full min-h-[540px] sm:min-h-[620px] lg:min-h-[660px] block">
           <defs id="svg-defs"></defs>
           <g id="svg-layer"></g>
+          <!-- Live animated writing pen cursor -->
+          <g id="pen-cursor" style="display:none; pointer-events:none;">
+            <circle cx="0" cy="0" r="10" fill="rgba(79,70,229,0.22)" />
+            <circle cx="0" cy="0" r="4.5" fill="#4f46e5" stroke="#ffffff" stroke-width="1.5" />
+          </g>
         </svg>
 
         <!-- Freehand User Annotation Canvas -->
@@ -221,7 +217,7 @@
       <div class="bg-slate-900 text-white px-4 py-3 flex items-start gap-2.5">
         <div id="speaking-dot" class="w-2.5 h-2.5 rounded-full bg-slate-500 mt-1.5 shrink-0 transition-colors"></div>
         <p id="caption-text" class="text-sm sm:text-base font-semibold leading-relaxed text-slate-100 flex-1">
-          الشرح الصوتي سيظهر هنا بالتزامن مع الرسم على السبورة...
+          الشرح الصوتي سيظهر هنا بالتزامن مع الكتابة والرسم على السبورة...
         </p>
       </div>
     </section>
@@ -230,134 +226,168 @@
 
   <script>
     (() => {
-      // ---------- Built-in Rich Demo Presets (Work offline / in static preview too) ----------
+      // ---------- Deeper Built-in Demo Presets ----------
       const PRESETS = {
         equation: {
-          title: 'حل معادلة من الدرجة الأولى: 2x + 5 = 15',
+          title: 'حل معادلة من الدرجة الأولى بعمق: 2x + 5 = 15',
           steps: [
             {
               id: 1,
-              speech: 'أهلاً فيك يا بطل! اليوم بدنا نحل معادلة سهلة كتير: اتنين إكس زائد خمسة يساوي خمستعش. هدفنا نخلي الإكس لحالها بطرف.',
+              speech: 'أهلاً فيك يا بطل! اليوم بدنا نفهم حل المعادلة من جذورها مو بس نحفظ الخطوات. معادلتنا هي: اتنين إكس زائد خمسة يساوي خمستعش.',
               actions: [
                 { type: 'clear' },
-                { type: 'box', x: 140, y: 25, w: 720, h: 75, color: '#eef2ff', stroke: '#4f46e5', radius: 16 },
-                { type: 'text', x: 500, y: 74, text: 'حل المعادلة: 2x + 5 = 15', size: 36, color: '#1e1b4b', align: 'center', bold: true, dir: 'rtl' }
+                { type: 'box', x: 110, y: 24, w: 780, h: 74, color: '#eef2ff', stroke: '#4f46e5', radius: 16 },
+                { type: 'text', x: 500, y: 72, text: 'حل المعادلة: 2x + 5 = 15', size: 36, color: '#1e1b4b', align: 'center', bold: true, dir: 'rtl' }
               ]
             },
             {
               id: 2,
-              speech: 'أول خطوة، بدنا نتخلص من الزائد خمسة. مشان هيك مننقص خمسة من الطرفين متل الميزان تماماً.',
+              speech: 'تخيل المعادلة متل ميزان بكفتين متوازنين تماماً. أي شغلة منعملها بالكفة اليسار لازم نعمل متلها بالضبط بالكفة اليمين مشان يضل الميزان متوازن.',
               actions: [
-                { type: 'text', x: 500, y: 165, text: '1) نطرح 5 من الطرفين:', size: 30, color: '#334155', align: 'center', bold: true, dir: 'rtl' },
-                { type: 'text', x: 500, y: 230, text: '2x + 5 - 5 = 15 - 5', size: 36, color: '#0369a1', align: 'center', bold: true, dir: 'ltr' },
-                { type: 'arrow', x1: 500, y1: 255, x2: 500, y2: 305, color: '#64748b', width: 4 }
+                { type: 'box', x: 160, y: 120, w: 680, h: 64, color: '#f8fafc', stroke: '#64748b', radius: 12 },
+                { type: 'text', x: 500, y: 162, text: 'فكرة الميزان: ما نفعله بطرف نفعله بالطرف الآخر', size: 27, color: '#334155', align: 'center', bold: true, dir: 'rtl' }
               ]
             },
             {
               id: 3,
-              speech: 'ممتاز! الخمسة مع الناقص خمسة بتروح، وبضل عنا اتنين إكس يساوي عشرة.',
+              speech: 'هدفنا نخلي الإكس لحالها. هون في زائد خمسة مضايقتنا، فـ منعمل العملية العكسية للجمع اللي هي الطرح، ومنطرح خمسة من الطرفين.',
               actions: [
-                { type: 'box', x: 310, y: 318, w: 380, h: 76, color: '#f0f9ff', stroke: '#0284c7', radius: 14 },
-                { type: 'text', x: 500, y: 368, text: '2x = 10', size: 40, color: '#0c4a6e', align: 'center', bold: true, dir: 'ltr' }
+                { type: 'text', x: 500, y: 235, text: '1) عكس (+5) هو (-5) لطرفَي المعادلة:', size: 28, color: '#0369a1', align: 'center', bold: true, dir: 'rtl' },
+                { type: 'text', x: 500, y: 295, text: '2x + 5 - 5 = 15 - 5', size: 36, color: '#0f172a', align: 'center', bold: true, dir: 'ltr' },
+                { type: 'arrow', x1: 500, y1: 315, x2: 500, y2: 360, color: '#0284c7', width: 4 }
               ]
             },
             {
               id: 4,
-              speech: 'هلأ بقي عنا الاتنين مضروبة بالإكس. منقسم الطرفين على اتنين، وبيطلع معنا الجواب النهائي: إكس يساوي خمسة! برافو عليك.',
+              speech: 'لاحظ إنه خمسة ناقص خمسة بتساوي صفر فبتلغي بعضها! وبالطرف التاني خمستعش ناقص خمسة بتعطينا عشرة. صارت المعادلة أبسط بكتير: اتنين إكس يساوي عشرة.',
               actions: [
-                { type: 'text', x: 500, y: 455, text: '2) نقسم الطرفين على 2:', size: 30, color: '#334155', align: 'center', bold: true, dir: 'rtl' },
-                { type: 'box', x: 320, y: 495, w: 360, h: 92, color: '#ecfdf5', stroke: '#059669', radius: 18 },
-                { type: 'text', x: 500, y: 554, text: 'x = 5', size: 44, color: '#065f46', align: 'center', bold: true, dir: 'ltr' }
+                { type: 'box', x: 300, y: 372, w: 400, h: 72, color: '#f0f9ff', stroke: '#0284c7', radius: 14 },
+                { type: 'text', x: 500, y: 420, text: '2x = 10', size: 40, color: '#0c4a6e', align: 'center', bold: true, dir: 'ltr' }
+              ]
+            },
+            {
+              id: 5,
+              speech: 'هلأ الاتنين مضروبة بالإكس. شو عكس الضرب؟ القسمة! مشان هيك منقسم الطرفين على اتنين، وبيطلع معنا الحل: إكس يساوي خمسة.',
+              actions: [
+                { type: 'text', x: 500, y: 492, text: '2) عكس الضرب في 2 هو القسمة على 2:', size: 28, color: '#047857', align: 'center', bold: true, dir: 'rtl' },
+                { type: 'box', x: 310, y: 515, w: 380, h: 78, color: '#ecfdf5', stroke: '#059669', radius: 16 },
+                { type: 'text', x: 500, y: 568, text: 'x = 10 ÷ 2 = 5', size: 38, color: '#065f46', align: 'center', bold: true, dir: 'ltr' }
+              ]
+            },
+            {
+              id: 6,
+              speech: 'وبالأخير الأهم دايماً: خلينا نتحقق! منرجع الخمسة مكان الإكس بالمعادلة الأصلية: اتنين ضرب خمسة يساوي عشرة، زائد خمسة يساوي خمستعش. إذن حلنا صح مية بالمية!',
+              actions: [
+                { type: 'text', x: 500, y: 642, text: 'التحقق: 2(5) + 5 = 10 + 5 = 15 ✓', size: 30, color: '#15803d', align: 'center', bold: true, dir: 'rtl' }
               ]
             }
           ]
         },
         pythagoras: {
-          title: 'نظرية فيثاغورس للمثلث القائم',
+          title: 'نظرية فيثاغورس: المعنى والتطبيق والتحقق',
           steps: [
             {
               id: 1,
-              speech: 'مرحبا! اليوم رح نشرح نظرية فيثاغورس اللي منستخدمها دايماً مع المثلث القائم الزاوية.',
+              speech: 'أهلاً فيك! اليوم رح نفهم نظرية فيثاغورس مو بس نحفظ القانون. هالنظرية بتشتغل حصراً مع المثلث القائم اللي فيه زاوية قياسها تسعين درجة.',
               actions: [
                 { type: 'clear' },
-                { type: 'box', x: 160, y: 25, w: 680, h: 72, color: '#ecfdf5', stroke: '#059669', radius: 16 },
-                { type: 'text', x: 500, y: 72, text: 'نظرية فيثاغورس', size: 38, color: '#064e3b', align: 'center', bold: true, dir: 'rtl' }
+                { type: 'box', x: 140, y: 24, w: 720, h: 72, color: '#ecfdf5', stroke: '#059669', radius: 16 },
+                { type: 'text', x: 500, y: 71, text: 'نظرية فيثاغورس (للمثلث القائم فقط)', size: 34, color: '#064e3b', align: 'center', bold: true, dir: 'rtl' }
               ]
             },
             {
               id: 2,
-              speech: 'تخيل عنا مثلث قائم، ضلعيه القائمين طولهن تلاتة وأربعة، والوتر هو الضلع الطويل المقابل للزاوية القائمة.',
+              speech: 'عنا مثلث قائم: الضلعين القائمين هنن إيه طوله تلاتة، وبي طوله أربعة. أما السي فهو الوتر، وأطول ضلع بالمثلث ودايماً بيقابل الزاوية القائمة.',
               actions: [
-                { type: 'line', x1: 240, y1: 160, x2: 240, y2: 410, color: '#0f172a', width: 5 },
-                { type: 'line', x1: 240, y1: 410, x2: 600, y2: 410, color: '#0f172a', width: 5 },
-                { type: 'line', x1: 240, y1: 160, x2: 600, y2: 410, color: '#dc2626', width: 6 },
-                { type: 'text', x: 185, y: 295, text: 'a = 3', size: 32, color: '#0369a1', align: 'center', bold: true, dir: 'ltr' },
-                { type: 'text', x: 420, y: 455, text: 'b = 4', size: 32, color: '#0369a1', align: 'center', bold: true, dir: 'ltr' },
-                { type: 'text', x: 470, y: 250, text: 'c = ?', size: 34, color: '#dc2626', align: 'center', bold: true, dir: 'ltr' }
+                { type: 'line', x1: 210, y1: 155, x2: 210, y2: 405, color: '#0f172a', width: 5 },
+                { type: 'line', x1: 210, y1: 405, x2: 560, y2: 405, color: '#0f172a', width: 5 },
+                { type: 'line', x1: 210, y1: 375, x2: 240, y2: 375, color: '#059669', width: 3 },
+                { type: 'line', x1: 240, y1: 375, x2: 240, y2: 405, color: '#059669', width: 3 },
+                { type: 'line', x1: 210, y1: 155, x2: 560, y2: 405, color: '#dc2626', width: 6 },
+                { type: 'text', x: 155, y: 290, text: 'a = 3', size: 30, color: '#0369a1', align: 'center', bold: true, dir: 'ltr' },
+                { type: 'text', x: 385, y: 448, text: 'b = 4', size: 30, color: '#0369a1', align: 'center', bold: true, dir: 'ltr' },
+                { type: 'text', x: 430, y: 245, text: 'الوتر c = ؟', size: 30, color: '#dc2626', align: 'center', bold: true, dir: 'rtl' }
               ]
             },
             {
               id: 3,
-              speech: 'القاعدة بتقول: مربع الوتر يساوي مجموع مربعي الضلعين القائمين، يعني تلاتة تربيع زائد أربعة تربيع.',
+              speech: 'ليش القانون فيه تربيع؟ لأن الفكرة الهندسية إنه مساحة المربع المبني على الوتر تساوي مجموع مساحتي المربعين المبنيين على الضلعين القائمين.',
               actions: [
-                { type: 'box', x: 640, y: 165, w: 320, h: 110, color: '#eff6ff', stroke: '#2563eb', radius: 14 },
-                { type: 'text', x: 800, y: 215, text: 'c² = a² + b²', size: 34, color: '#1e3a8a', align: 'center', bold: true, dir: 'ltr' },
-                { type: 'text', x: 800, y: 260, text: 'c² = 3² + 4² = 9 + 16', size: 26, color: '#334155', align: 'center', bold: true, dir: 'ltr' }
+                { type: 'box', x: 615, y: 155, w: 345, h: 115, color: '#eff6ff', stroke: '#2563eb', radius: 14 },
+                { type: 'text', x: 787, y: 205, text: 'c² = a² + b²', size: 36, color: '#1e3a8a', align: 'center', bold: true, dir: 'ltr' },
+                { type: 'text', x: 787, y: 248, text: 'مربع الوتر = مجموع مربعي الضلعين', size: 24, color: '#334155', align: 'center', bold: true, dir: 'rtl' }
               ]
             },
             {
               id: 4,
-              speech: 'تسعة زائد ستعش يساوي خمسة وعشرين، ومنأخد الجذر التربيعي فبيطلع طول الوتر يساوي خمسة!',
+              speech: 'هلأ منعوّض القيم: تلاتة تربيع يعني تلاتة ضرب تلاتة يساوي تسعة. وأربعة تربيع يعني أربعة ضرب أربعة يساوي ستعش. مجموعهن خمسة وعشرين.',
               actions: [
-                { type: 'box', x: 260, y: 505, w: 480, h: 95, color: '#fef2f2', stroke: '#dc2626', radius: 18 },
-                { type: 'text', x: 500, y: 565, text: 'c = √25 = 5', size: 42, color: '#991b1b', align: 'center', bold: true, dir: 'ltr' }
+                { type: 'box', x: 615, y: 300, w: 345, h: 130, color: '#f8fafc', stroke: '#475569', radius: 14 },
+                { type: 'text', x: 787, y: 348, text: 'c² = 3² + 4²', size: 32, color: '#0f172a', align: 'center', bold: true, dir: 'ltr' },
+                { type: 'text', x: 787, y: 398, text: 'c² = 9 + 16 = 25', size: 32, color: '#0369a1', align: 'center', bold: true, dir: 'ltr' }
+              ]
+            },
+            {
+              id: 5,
+              speech: 'انتبه لشغلة مهمة: خمسة وعشرين هي مربع الوتر مو طوله! مشان نجيب طول الوتر الحقيقي مناخد الجذر التربيعي، فبيطلع الوتر خمسة، وهو فعلاً أطول من تلاتة وأربعة.',
+              actions: [
+                { type: 'box', x: 220, y: 500, w: 560, h: 92, color: '#fef2f2', stroke: '#dc2626', radius: 18 },
+                { type: 'text', x: 500, y: 560, text: 'c = √25 = 5  (أطول ضلع ✓)', size: 38, color: '#991b1b', align: 'center', bold: true, dir: 'rtl' }
               ]
             }
           ]
         },
         photosynthesis: {
-          title: 'كيف تصنع النبتة غذاءها (البناء الضوئي)؟',
+          title: 'عملية البناء الضوئي خطوة بخطوة',
           steps: [
             {
               id: 1,
-              speech: 'أهلاً فيك! اليوم رح نعرف سوا كيف النبتة بتطبخ أكلها لحالها بعملية اسمها البناء الضوئي.',
+              speech: 'أهلاً فيك! النبتة كائن حي بيصنع أكله بنفسه، وهي العملية اسمها البناء الضوئي لأنها بتعتمد بشكل أساسي على طاقة الضوء.',
               actions: [
                 { type: 'clear' },
-                { type: 'box', x: 150, y: 25, w: 700, h: 72, color: '#fef3c7', stroke: '#d97706', radius: 16 },
-                { type: 'text', x: 500, y: 72, text: 'عملية البناء الضوئي', size: 38, color: '#78350f', align: 'center', bold: true, dir: 'rtl' }
+                { type: 'box', x: 140, y: 24, w: 720, h: 72, color: '#fef3c7', stroke: '#d97706', radius: 16 },
+                { type: 'text', x: 500, y: 71, text: 'كيف تصنع النبتة غذاءها؟', size: 36, color: '#78350f', align: 'center', bold: true, dir: 'rtl' }
               ]
             },
             {
               id: 2,
-              speech: 'النبتة بتحتاج تلت شغلات أساسية: ضوء الشمس من فوق، والماء من الجذور، وثاني أكسيد الكربون من الهوا.',
+              speech: 'بالمطبخ النباتي نحتاج تلت مدخلات أساسية: ضوء الشمس كمصدر طاقة، والماء اللي بتمتصه الجذور من التربة، وثاني أكسيد الكربون من الهوا عبر فتحات دقيقة بالورقة.',
               actions: [
-                { type: 'circle', x: 200, y: 210, r: 58, color: '#fef08a', stroke: '#eab308' },
-                { type: 'text', x: 200, y: 220, text: 'الشمس', size: 28, color: '#854d0e', align: 'center', bold: true, dir: 'rtl' },
-                { type: 'box', x: 90, y: 315, w: 220, h: 72, color: '#e0f2fe', stroke: '#0284c7', radius: 14 },
-                { type: 'text', x: 200, y: 360, text: 'الماء (H₂O)', size: 28, color: '#075985', align: 'center', bold: true, dir: 'rtl' },
-                { type: 'box', x: 90, y: 420, w: 220, h: 72, color: '#f1f5f9', stroke: '#64748b', radius: 14 },
-                { type: 'text', x: 200, y: 465, text: 'CO₂ من الهواء', size: 26, color: '#334155', align: 'center', bold: true, dir: 'rtl' }
+                { type: 'circle', x: 195, y: 205, r: 58, color: '#fef08a', stroke: '#eab308' },
+                { type: 'text', x: 195, y: 215, text: 'ضوء الشمس', size: 25, color: '#854d0e', align: 'center', bold: true, dir: 'rtl' },
+                { type: 'box', x: 75, y: 305, w: 240, h: 74, color: '#e0f2fe', stroke: '#0284c7', radius: 14 },
+                { type: 'text', x: 195, y: 352, text: 'الماء (H₂O)', size: 28, color: '#075985', align: 'center', bold: true, dir: 'rtl' },
+                { type: 'box', x: 75, y: 410, w: 240, h: 74, color: '#f1f5f9', stroke: '#64748b', radius: 14 },
+                { type: 'text', x: 195, y: 457, text: 'CO₂ من الهواء', size: 27, color: '#334155', align: 'center', bold: true, dir: 'rtl' }
               ]
             },
             {
               id: 3,
-              speech: 'كل هدول بيفوتوا على الورقة الخضراء اللي فيها مادة الكلوروفيل، وهنيك بصير التفاعل.',
+              speech: 'وين بصير التفاعل؟ جوات البلاستيدات الخضراء بالورقة! فيها مادة الكلوروفيل اللي بتلقط ضوء الشمس وبتحوله لطاقة كيميائية لتركيب الغذاء.',
               actions: [
-                { type: 'arrow', x1: 325, y1: 350, x2: 430, y2: 350, color: '#16a34a', width: 5 },
-                { type: 'box', x: 440, y: 270, w: 220, h: 160, color: '#dcfce7', stroke: '#16a34a', radius: 24 },
-                { type: 'text', x: 550, y: 345, text: 'الورقة الخضراء', size: 28, color: '#14532d', align: 'center', bold: true, dir: 'rtl' },
-                { type: 'text', x: 550, y: 388, text: '(الكلوروفيل)', size: 24, color: '#166534', align: 'center', bold: false, dir: 'rtl' }
+                { type: 'arrow', x1: 325, y1: 345, x2: 410, y2: 345, color: '#16a34a', width: 5 },
+                { type: 'box', x: 420, y: 255, w: 240, h: 180, color: '#dcfce7', stroke: '#16a34a', radius: 24 },
+                { type: 'text', x: 540, y: 332, text: 'الورقة الخضراء', size: 29, color: '#14532d', align: 'center', bold: true, dir: 'rtl' },
+                { type: 'text', x: 540, y: 378, text: 'صبغة الكلوروفيل', size: 24, color: '#166534', align: 'center', bold: true, dir: 'rtl' }
               ]
             },
             {
               id: 4,
-              speech: 'وبالنتيجة، النبتة بتصنع سكر الجلوكوز كغذاء إلها، وبتعطينا غاز الأكسجين النقي اللي منتنفسه!',
+              speech: 'وبالنهاية بيطلع عنا شغلتين مهمين كتير للحياة على الأرض: سكر الجلوكوز اللي هو غذاء النبتة وطاقتها، وغاز الأكسجين اللي بتطلقه للجو لنتنفسه نحنا.',
               actions: [
-                { type: 'arrow', x1: 670, y1: 350, x2: 755, y2: 350, color: '#059669', width: 5 },
-                { type: 'box', x: 765, y: 235, w: 195, h: 92, color: '#fef9c3', stroke: '#ca8a04', radius: 14 },
-                { type: 'text', x: 862, y: 292, text: 'سكر (غذاء)', size: 28, color: '#713f12', align: 'center', bold: true, dir: 'rtl' },
-                { type: 'box', x: 765, y: 375, w: 195, h: 92, color: '#ecfdf5', stroke: '#059669', radius: 14 },
-                { type: 'text', x: 862, y: 432, text: 'أكسجين O₂', size: 28, color: '#065f46', align: 'center', bold: true, dir: 'rtl' }
+                { type: 'arrow', x1: 670, y1: 345, x2: 745, y2: 345, color: '#059669', width: 5 },
+                { type: 'box', x: 755, y: 225, w: 210, h: 95, color: '#fef9c3', stroke: '#ca8a04', radius: 14 },
+                { type: 'text', x: 860, y: 282, text: 'جلوكوز (غذاء)', size: 27, color: '#713f12', align: 'center', bold: true, dir: 'rtl' },
+                { type: 'box', x: 755, y: 370, w: 210, h: 95, color: '#ecfdf5', stroke: '#059669', radius: 14 },
+                { type: 'text', x: 860, y: 427, text: 'أكسجين (O₂)', size: 28, color: '#065f46', align: 'center', bold: true, dir: 'rtl' }
+              ]
+            },
+            {
+              id: 5,
+              speech: 'لحتى تضل راسخة ببالك، هي المعادلة المختصرة للعملية كلها: ماء زائد ثاني أكسيد الكربون بوجود الضوء بيعطينا سكر وأكسجين.',
+              actions: [
+                { type: 'box', x: 110, y: 545, w: 780, h: 80, color: '#f8fafc', stroke: '#0f172a', radius: 14 },
+                { type: 'text', x: 500, y: 596, text: 'H₂O + CO₂ + ضوء  ←  جلوكوز + O₂', size: 30, color: '#0f172a', align: 'center', bold: true, dir: 'rtl' }
               ]
             }
           ]
@@ -386,6 +416,7 @@
       const emptyStateEl = document.getElementById('empty-state');
       const svgLayer = document.getElementById('svg-layer');
       const svgDefs = document.getElementById('svg-defs');
+      const penCursor = document.getElementById('pen-cursor');
       const captionText = document.getElementById('caption-text');
       const speakingDot = document.getElementById('speaking-dot');
 
@@ -406,15 +437,21 @@
       let currentStepIndex = 0;
       let isPlaying = false;
       let playbackSessionId = 0;
-      let attachedImage = null; // { base64, mimeType, name }
+      let attachedImage = null;
       let audioCtx = null;
       let currentAudioSource = null;
-      let ttsCache = new Map(); // stepIndex -> Promise<AudioBuffer|null>
+      let ttsCache = new Map();
       let markerCounter = 0;
+      let clipCounter = 0;
 
       // ---------- Status Banner ----------
       function showStatus(msg, type = 'info') {
-        statusBanner.classList.remove('hidden', 'bg-rose-50', 'border-rose-200', 'text-rose-800', 'bg-amber-50', 'border-amber-200', 'text-amber-800', 'bg-indigo-50', 'border-indigo-200', 'text-indigo-800');
+        statusBanner.classList.remove(
+          'hidden',
+          'bg-rose-50', 'border-rose-200', 'text-rose-800',
+          'bg-amber-50', 'border-amber-200', 'text-amber-800',
+          'bg-indigo-50', 'border-indigo-200', 'text-indigo-800'
+        );
         if (type === 'error') {
           statusBanner.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
         } else if (type === 'warn') {
@@ -430,7 +467,7 @@
       }
       statusClose.addEventListener('click', hideStatus);
 
-      // ---------- WebAudio Unlock & PCM Decoder ----------
+      // ---------- WebAudio Unlock & Decoder (Supports WAV & Raw PCM) ----------
       function ensureAudioContext() {
         if (!audioCtx) {
           const AC = window.AudioContext || window.webkitAudioContext;
@@ -456,14 +493,24 @@
         speakingDot.classList.add('bg-slate-500');
       }
 
-      function decodePcmToAudioBuffer(base64, mimeType) {
-        if (!audioCtx) return null;
+      async function decodeAudioPayload(base64, mimeType) {
+        if (!audioCtx || !base64) return null;
         const binStr = atob(base64);
         const len = binStr.length;
         const bytes = new Uint8Array(len);
         for (let i = 0; i < len; i++) {
           bytes[i] = binStr.charCodeAt(i);
         }
+
+        // If server returned WAV/RIFF or MP3/OGG, decode natively
+        const isWavHeader = len >= 4 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46;
+        if (isWavHeader || /wav|mp3|ogg|mpeg/i.test(mimeType || '')) {
+          try {
+            return await audioCtx.decodeAudioData(bytes.buffer.slice(0));
+          } catch (_) {}
+        }
+
+        // Otherwise treat as raw 16-bit signed mono PCM (audio/L16;rate=24000)
         const rateMatch = /rate=(\d+)/i.exec(mimeType || '');
         const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
         const int16 = new Int16Array(bytes.buffer, 0, Math.floor(bytes.byteLength / 2));
@@ -488,7 +535,7 @@
           const data = await res.json();
           if (sessionId !== playbackSessionId || !data.audioBase64) return null;
           ensureAudioContext();
-          return decodePcmToAudioBuffer(data.audioBase64, data.mimeType);
+          return await decodeAudioPayload(data.audioBase64, data.mimeType);
         } catch (_) {
           return null;
         }
@@ -503,6 +550,26 @@
         return p;
       }
 
+      // Prefer a clearly male Arabic voice in offline/preview fallback
+      function pickMaleArabicVoice() {
+        if (!('speechSynthesis' in window)) return null;
+        const voices = window.speechSynthesis.getVoices() || [];
+        const arVoices = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith('ar'));
+        if (arVoices.length === 0) return null;
+        const maleKeywords = ['male', 'maged', 'majed', 'tarik', 'tareq', 'tamer', 'omar', 'naayf', 'shakir', 'hamdan', 'basel', 'laith', 'hamed', 'rami', 'rami'];
+        const maleMatch = arVoices.find((v) => {
+          const n = (v.name || '').toLowerCase();
+          return maleKeywords.some((k) => n.includes(k));
+        });
+        if (maleMatch) return maleMatch;
+        const femaleKeywords = ['female', 'laila', 'salma', 'zariyah', 'fatima', 'amira', 'noura', 'hoda', 'zeina', 'sana'];
+        const nonFemale = arVoices.find((v) => {
+          const n = (v.name || '').toLowerCase();
+          return !femaleKeywords.some((k) => n.includes(k));
+        });
+        return nonFemale || arVoices[0];
+      }
+
       function playSpeechFallback(text, sessionId) {
         return new Promise((resolve) => {
           if (sessionId !== playbackSessionId) return resolve();
@@ -512,11 +579,11 @@
           if ('speechSynthesis' in window) {
             try {
               const utter = new SpeechSynthesisUtterance(text);
-              utter.lang = 'ar-SA';
-              utter.rate = 1.02;
-              const voices = window.speechSynthesis.getVoices();
-              const arVoice = voices.find(v => v.lang && v.lang.startsWith('ar'));
-              if (arVoice) utter.voice = arVoice;
+              utter.lang = 'ar-SY';
+              utter.rate = 0.98;
+              utter.pitch = 0.86; // Lower masculine pitch
+              const v = pickMaleArabicVoice();
+              if (v) utter.voice = v;
               let done = false;
               const finish = () => {
                 if (done) return;
@@ -526,13 +593,12 @@
               utter.onend = finish;
               utter.onerror = finish;
               window.speechSynthesis.speak(utter);
-              // Safety timeout in case speechSynthesis hangs on mobile
-              const estMs = Math.max(3200, Math.min(12000, text.length * 75));
+              const estMs = Math.max(3800, Math.min(14000, text.length * 80));
               setTimeout(finish, estMs);
               return;
             } catch (_) {}
           }
-          const estMs = Math.max(3000, Math.min(9000, text.length * 70));
+          const estMs = Math.max(3200, Math.min(10000, text.length * 75));
           setTimeout(resolve, estMs);
         });
       }
@@ -541,7 +607,7 @@
         const step = currentLesson?.steps?.[index];
         if (!step || !step.speech) return;
 
-        // Prefetch next step in parallel while current audio loads/plays
+        // Prefetch next step while current one plays
         if (index + 1 < currentLesson.steps.length) {
           getStepAudioPromise(index + 1, sessionId);
         }
@@ -573,12 +639,22 @@
         }
       }
 
-      // ---------- SVG Whiteboard Renderer ----------
+      // ---------- Live SVG Whiteboard Handwriting & Drawing Engine ----------
       const SVG_NS = 'http://www.w3.org/2000/svg';
 
       function clearBoard() {
         svgLayer.innerHTML = '';
         svgDefs.innerHTML = '';
+        hidePenCursor();
+      }
+
+      function movePenCursor(x, y) {
+        penCursor.setAttribute('transform', `translate(${x}, ${y})`);
+        penCursor.style.display = 'block';
+      }
+
+      function hidePenCursor() {
+        penCursor.style.display = 'none';
       }
 
       function getArrowMarker(color) {
@@ -599,81 +675,85 @@
         return `url(#${id})`;
       }
 
-      function animateStroke(el, length, durationMs = 550) {
-        el.style.strokeDasharray = `${length}`;
-        el.style.strokeDashoffset = `${length}`;
-        el.style.transition = `stroke-dashoffset ${durationMs}ms cubic-bezier(0.22, 1, 0.36, 1)`;
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            el.style.strokeDashoffset = '0';
-          });
+      function rafTween(durationMs, sessionId, onProgress) {
+        return new Promise((resolve) => {
+          const start = performance.now();
+          function frame(now) {
+            if (sessionId !== playbackSessionId) {
+              return resolve(false);
+            }
+            const t = Math.min(1, (now - start) / Math.max(1, durationMs));
+            const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+            onProgress(eased);
+            if (t < 1) {
+              requestAnimationFrame(frame);
+            } else {
+              resolve(true);
+            }
+          }
+          requestAnimationFrame(frame);
         });
       }
 
-      function renderAction(action, animate = true) {
-        if (!action || !action.type) return;
-        if (action.type === 'clear') {
-          clearBoard();
-          return;
-        }
+      function pauseMs(ms, sessionId) {
+        return new Promise((resolve) => {
+          const timer = setTimeout(() => {
+            resolve(sessionId === playbackSessionId);
+          }, ms);
+          if (sessionId !== playbackSessionId) {
+            clearTimeout(timer);
+            resolve(false);
+          }
+        });
+      }
+
+      function buildActionElement(action) {
+        if (!action || !action.type) return null;
 
         if (action.type === 'box') {
           const rect = document.createElementNS(SVG_NS, 'rect');
-          rect.setAttribute('x', action.x ?? 100);
-          rect.setAttribute('y', action.y ?? 100);
-          rect.setAttribute('width', action.w ?? 200);
-          rect.setAttribute('height', action.h ?? 80);
-          rect.setAttribute('rx', action.radius ?? 14);
+          rect.setAttribute('x', Number(action.x ?? 100));
+          rect.setAttribute('y', Number(action.y ?? 100));
+          rect.setAttribute('width', Number(action.w ?? 200));
+          rect.setAttribute('height', Number(action.h ?? 80));
+          rect.setAttribute('rx', Number(action.radius ?? 14));
           rect.setAttribute('fill', action.color || '#f8fafc');
           rect.setAttribute('stroke', action.stroke || '#334155');
-          rect.setAttribute('stroke-width', action.width || 3);
-          if (animate) rect.classList.add('svg-fade-in');
-          svgLayer.appendChild(rect);
-          return;
+          rect.setAttribute('stroke-width', Number(action.width || 3.5));
+          return rect;
         }
 
         if (action.type === 'circle') {
           const c = document.createElementNS(SVG_NS, 'circle');
-          c.setAttribute('cx', action.x ?? 500);
-          c.setAttribute('cy', action.y ?? 350);
-          c.setAttribute('r', action.r ?? 50);
+          c.setAttribute('cx', Number(action.x ?? 500));
+          c.setAttribute('cy', Number(action.y ?? 350));
+          c.setAttribute('r', Number(action.r ?? 50));
           c.setAttribute('fill', action.color || '#fef9c3');
           c.setAttribute('stroke', action.stroke || '#ca8a04');
-          c.setAttribute('stroke-width', action.width || 3);
-          if (animate) c.classList.add('svg-fade-in');
-          svgLayer.appendChild(c);
-          return;
+          c.setAttribute('stroke-width', Number(action.width || 3.5));
+          return c;
         }
 
         if (action.type === 'line' || action.type === 'arrow') {
-          const x1 = Number(action.x1 ?? 100);
-          const y1 = Number(action.y1 ?? 100);
-          const x2 = Number(action.x2 ?? 300);
-          const y2 = Number(action.y2 ?? 100);
-          const color = action.color || '#0f172a';
           const line = document.createElementNS(SVG_NS, 'line');
-          line.setAttribute('x1', x1);
-          line.setAttribute('y1', y1);
-          line.setAttribute('x2', x2);
-          line.setAttribute('y2', y2);
+          const color = action.color || '#0f172a';
+          line.setAttribute('x1', Number(action.x1 ?? 100));
+          line.setAttribute('y1', Number(action.y1 ?? 100));
+          line.setAttribute('x2', Number(action.x2 ?? 300));
+          line.setAttribute('y2', Number(action.y2 ?? 100));
           line.setAttribute('stroke', color);
-          line.setAttribute('stroke-width', action.width || 4);
+          line.setAttribute('stroke-width', Number(action.width || 4));
           line.setAttribute('stroke-linecap', 'round');
           if (action.type === 'arrow') {
-            line.setAttribute('marker-end', getArrowMarker(color));
+            line.setAttribute('data-arrow-color', color);
           }
-          svgLayer.appendChild(line);
-          if (animate) {
-            const len = Math.hypot(x2 - x1, y2 - y1) || 100;
-            animateStroke(line, len, 500);
-          }
-          return;
+          return line;
         }
 
         if (action.type === 'text') {
           const txt = document.createElementNS(SVG_NS, 'text');
-          txt.setAttribute('x', action.x ?? 500);
-          txt.setAttribute('y', action.y ?? 100);
+          txt.setAttribute('x', Number(action.x ?? 500));
+          txt.setAttribute('y', Number(action.y ?? 100));
           const size = Math.max(24, Number(action.size || 30));
           txt.setAttribute('font-size', size);
           txt.setAttribute('fill', action.color || '#0f172a');
@@ -687,23 +767,201 @@
           else if (action.align === 'right') anchor = dir === 'rtl' ? 'start' : 'end';
           txt.setAttribute('text-anchor', anchor);
           txt.textContent = action.text || '';
-          if (animate) txt.classList.add('svg-fade-in');
-          svgLayer.appendChild(txt);
+          return txt;
         }
+        return null;
       }
 
-      function renderUpToStep(targetIndex, animateLast = true) {
+      function renderActionInstant(action) {
+        if (!action || !action.type) return;
+        if (action.type === 'clear') {
+          clearBoard();
+          return;
+        }
+        const el = buildActionElement(action);
+        if (!el) return;
+        if (action.type === 'arrow') {
+          el.setAttribute('marker-end', getArrowMarker(action.color || '#334155'));
+        }
+        svgLayer.appendChild(el);
+      }
+
+      async function animateAction(action, sessionId) {
+        if (!action || !action.type) return true;
+        if (sessionId !== playbackSessionId) return false;
+
+        if (action.type === 'clear') {
+          clearBoard();
+          return await pauseMs(120, sessionId);
+        }
+
+        const el = buildActionElement(action);
+        if (!el) return true;
+
+        if (action.type === 'line' || action.type === 'arrow') {
+          const x1 = Number(action.x1 ?? 100);
+          const y1 = Number(action.y1 ?? 100);
+          const x2 = Number(action.x2 ?? 300);
+          const y2 = Number(action.y2 ?? 100);
+          const len = Math.max(1, Math.hypot(x2 - x1, y2 - y1));
+          el.style.strokeDasharray = `${len}`;
+          el.style.strokeDashoffset = `${len}`;
+          svgLayer.appendChild(el);
+
+          const duration = Math.max(360, Math.min(820, len * 2.1));
+          const ok = await rafTween(duration, sessionId, (p) => {
+            el.style.strokeDashoffset = `${len * (1 - p)}`;
+            movePenCursor(x1 + (x2 - x1) * p, y1 + (y2 - y1) * p);
+          });
+          el.style.strokeDasharray = '';
+          el.style.strokeDashoffset = '';
+          if (action.type === 'arrow') {
+            el.setAttribute('marker-end', getArrowMarker(action.color || '#334155'));
+          }
+          if (!ok) return false;
+          return await pauseMs(80, sessionId);
+        }
+
+        if (action.type === 'box') {
+          const x = Number(action.x ?? 100);
+          const y = Number(action.y ?? 100);
+          const w = Number(action.w ?? 200);
+          const h = Number(action.h ?? 80);
+          const perim = Math.max(1, 2 * (w + h));
+          el.style.strokeDasharray = `${perim}`;
+          el.style.strokeDashoffset = `${perim}`;
+          el.setAttribute('fill-opacity', '0');
+          svgLayer.appendChild(el);
+
+          const ok = await rafTween(540, sessionId, (p) => {
+            el.style.strokeDashoffset = `${perim * (1 - p)}`;
+            // Move pen cursor around rectangle perimeter
+            const d = p * perim;
+            let cx = x, cy = y;
+            if (d <= w) { cx = x + d; cy = y; }
+            else if (d <= w + h) { cx = x + w; cy = y + (d - w); }
+            else if (d <= 2 * w + h) { cx = x + w - (d - w - h); cy = y + h; }
+            else { cx = x; cy = y + h - (d - 2 * w - h); }
+            movePenCursor(cx, cy);
+          });
+          el.style.strokeDasharray = '';
+          el.style.strokeDashoffset = '';
+          if (!ok) return false;
+          await rafTween(220, sessionId, (p) => {
+            el.setAttribute('fill-opacity', `${p}`);
+          });
+          el.removeAttribute('fill-opacity');
+          return await pauseMs(80, sessionId);
+        }
+
+        if (action.type === 'circle') {
+          const cx = Number(action.x ?? 500);
+          const cy = Number(action.y ?? 350);
+          const r = Number(action.r ?? 50);
+          const circ = Math.max(1, 2 * Math.PI * r);
+          el.style.strokeDasharray = `${circ}`;
+          el.style.strokeDashoffset = `${circ}`;
+          el.setAttribute('fill-opacity', '0');
+          svgLayer.appendChild(el);
+
+          const ok = await rafTween(520, sessionId, (p) => {
+            el.style.strokeDashoffset = `${circ * (1 - p)}`;
+            const angle = p * Math.PI * 2 - Math.PI / 2;
+            movePenCursor(cx + r * Math.cos(angle), cy + r * Math.sin(angle));
+          });
+          el.style.strokeDasharray = '';
+          el.style.strokeDashoffset = '';
+          if (!ok) return false;
+          await rafTween(200, sessionId, (p) => {
+            el.setAttribute('fill-opacity', `${p}`);
+          });
+          el.removeAttribute('fill-opacity');
+          return await pauseMs(80, sessionId);
+        }
+
+        if (action.type === 'text') {
+          // Append first so getBBox() measures exact Arabic/math glyph width
+          const clipId = 'write-clip-' + (++clipCounter);
+          const clipPath = document.createElementNS(SVG_NS, 'clipPath');
+          clipPath.setAttribute('id', clipId);
+          const clipRect = document.createElementNS(SVG_NS, 'rect');
+          clipPath.appendChild(clipRect);
+          svgDefs.appendChild(clipPath);
+
+          el.setAttribute('clip-path', `url(#${clipId})`);
+          svgLayer.appendChild(el);
+
+          let bbox;
+          try {
+            bbox = el.getBBox();
+          } catch (_) {
+            bbox = { x: Number(action.x ?? 200) - 200, y: Number(action.y ?? 100) - 40, width: 400, height: 56 };
+          }
+          const pad = 12;
+          const bx = bbox.x - pad;
+          const by = bbox.y - pad;
+          const bw = Math.max(20, bbox.width + pad * 2);
+          const bh = Math.max(28, bbox.height + pad * 2);
+          const isRtl = action.dir !== 'ltr';
+
+          clipRect.setAttribute('y', by);
+          clipRect.setAttribute('height', bh);
+          clipRect.setAttribute('width', '0');
+          clipRect.setAttribute('x', isRtl ? bx + bw : bx);
+
+          const textLen = (action.text || '').length;
+          const duration = Math.max(480, Math.min(1850, textLen * 44));
+          const midY = by + bh * 0.62;
+
+          const ok = await rafTween(duration, sessionId, (p) => {
+            const wNow = bw * p;
+            if (isRtl) {
+              const rx = bx + bw - wNow;
+              clipRect.setAttribute('x', rx);
+              clipRect.setAttribute('width', wNow);
+              movePenCursor(rx + 4, midY);
+            } else {
+              clipRect.setAttribute('x', bx);
+              clipRect.setAttribute('width', wNow);
+              movePenCursor(bx + wNow - 4, midY);
+            }
+          });
+          // Release clip after animation finishes so text stays razor-sharp
+          el.removeAttribute('clip-path');
+          clipPath.remove();
+          if (!ok) return false;
+          return await pauseMs(120, sessionId);
+        }
+
+        return true;
+      }
+
+      function renderInstantUpToStep(targetIndex) {
         if (!currentLesson || !Array.isArray(currentLesson.steps)) return;
         clearBoard();
         for (let i = 0; i <= targetIndex; i++) {
           const step = currentLesson.steps[i];
           if (!step || !Array.isArray(step.actions)) continue;
-          const shouldAnimate = animateLast && i === targetIndex;
-          step.actions.forEach((act) => renderAction(act, shouldAnimate));
+          step.actions.forEach((act) => renderActionInstant(act));
         }
         const cur = currentLesson.steps[targetIndex];
         captionText.textContent = cur?.speech || '';
         updateControlsUI();
+      }
+
+      async function animateCurrentStep(stepIndex, sessionId) {
+        const step = currentLesson?.steps?.[stepIndex];
+        if (!step) return;
+        captionText.textContent = step.speech || '';
+        updateControlsUI();
+
+        const actions = Array.isArray(step.actions) ? step.actions : [];
+        for (const act of actions) {
+          if (sessionId !== playbackSessionId) return;
+          const ok = await animateAction(act, sessionId);
+          if (!ok) return;
+        }
+        hidePenCursor();
       }
 
       function updateControlsUI() {
@@ -741,16 +999,25 @@
         currentStepIndex = startIndex;
         updateControlsUI();
 
+        // Draw previous steps instantaneously if jumping mid-lesson
+        if (startIndex > 0) {
+          renderInstantUpToStep(startIndex - 1);
+        } else {
+          clearBoard();
+        }
+
         for (let i = startIndex; i < currentLesson.steps.length; i++) {
           if (sessionId !== playbackSessionId || !isPlaying) break;
           currentStepIndex = i;
-          // Draw immediately without waiting for TTS
-          renderUpToStep(i, true);
-          await playStepAudio(i, sessionId);
+          // Run progressive writing/drawing animation AND audio in parallel!
+          const drawPromise = animateCurrentStep(i, sessionId);
+          const audioPromise = playStepAudio(i, sessionId);
+          await Promise.all([drawPromise, audioPromise]);
           if (sessionId !== playbackSessionId || !isPlaying) break;
         }
 
         if (sessionId === playbackSessionId) {
+          hidePenCursor();
           isPlaying = false;
           updateControlsUI();
         }
@@ -759,6 +1026,7 @@
       function pausePlayback() {
         playbackSessionId++;
         isPlaying = false;
+        hidePenCursor();
         stopCurrentAudio();
         updateControlsUI();
       }
@@ -772,7 +1040,7 @@
         if (autoPlay) {
           playFromStep(0);
         } else {
-          renderUpToStep(0, true);
+          renderInstantUpToStep(0);
         }
       }
 
@@ -803,17 +1071,20 @@
         if (currentStepIndex > 0) {
           pausePlayback();
           currentStepIndex--;
-          renderUpToStep(currentStepIndex, true);
+          renderInstantUpToStep(currentStepIndex);
         }
       });
 
-      nextBtn.addEventListener('click', () => {
+      nextBtn.addEventListener('click', async () => {
         ensureAudioContext();
         const total = currentLesson?.steps?.length || 0;
         if (currentStepIndex < total - 1) {
           pausePlayback();
           currentStepIndex++;
-          renderUpToStep(currentStepIndex, true);
+          if (currentStepIndex > 0) renderInstantUpToStep(currentStepIndex - 1);
+          playbackSessionId++;
+          const sid = playbackSessionId;
+          await animateCurrentStep(currentStepIndex, sid);
         }
       });
 
@@ -940,7 +1211,7 @@
         if (query) {
           parts.push({ text: query });
         } else {
-          parts.push({ text: 'اشرح ما في هذه الصورة خطوة بخطوة على السبورة بأسلوب واضح ومفهوم.' });
+          parts.push({ text: 'اشرح ما في هذه الصورة بتعمق ووضوح خطوة بخطوة على السبورة مع توضيح السبب والمنطق وراء كل خطوة.' });
         }
         if (attachedImage) {
           parts.push({
@@ -967,15 +1238,14 @@
           if (attachedImage) removeImageBtn.click();
           loadLesson(data, true);
         } catch (err) {
-          // Graceful fallback if running in static preview without Vercel /api/
-          showStatus('وضع المعاينة: الخادم غير متصل هنا. عند النشر على Vercel سيعمل الذكاء الاصطناعي والصوت مباشرة، ويمكنك الآن تجربة الأمثلة الجاهزة بالأعلى.', 'warn');
+          showStatus('وضع المعاينة: الخادم غير متصل هنا. عند النشر على Vercel سيعمل الشرح المتعمق والصوت (شاب سوري) مباشرة، ويمكنك الآن تجربة الأمثلة الجاهزة بالأعلى.', 'warn');
         } finally {
           setLoading(false);
         }
       });
 
       // ---------- Freehand Pen & Eraser Canvas ----------
-      let drawMode = 'none'; // 'none' | 'pen'
+      let drawMode = 'none';
       let isDrawing = false;
       const ctx = drawCanvas.getContext('2d');
 
