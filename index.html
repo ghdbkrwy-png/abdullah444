@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>السبورة الذكية التفاعلية</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background: #f1f5f9;
+      color: #0f172a;
+      overscroll-behavior-y: contain;
+    }
+    .board-grid {
+      background-color: #ffffff;
+      background-image:
+        radial-gradient(#cbd5e1 1.2px, transparent 1.2px);
+      background-size: 24px 24px;
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .svg-fade-in {
+      animation: fadeSlideIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+      70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .mic-recording {
+      animation: pulseRing 1.3s infinite;
+    }
+    /* Custom scrollbar for presets on small screens */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-5xl mx-auto px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg width="20" height="20" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 21l4-4 4 4M7 9h6m-6 4h10" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">السبورة الذكية التفاعلية</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 font-semibold">شرح تفاعلي بالرسم والصوت خطوة بخطوة</p>
+        </div>
+      </div>
+
+      <!-- Quick Demo Presets -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full py-0.5">
+        <span class="text-xs font-bold text-slate-400 shrink-0 hidden sm:inline">أمثلة سريعة:</span>
+        <button type="button" data-preset="equation" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 active:scale-95 transition shrink-0">
+          معادلة رياضية
+        </button>
+        <button type="button" data-preset="pythagoras" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 active:scale-95 transition shrink-0">
+          نظرية فيثاغورس
+        </button>
+        <button type="button" data-preset="photosynthesis" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-50 text-amber-700 hover:bg-amber-100 active:scale-95 transition shrink-0">
+          البناء الضوئي
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-2.5 sm:px-4 py-3 flex flex-col gap-3">
+
+    <!-- Status / Toast Banner -->
+    <div id="status-banner" class="hidden rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold flex items-center justify-between gap-2 shadow-sm border">
+      <span id="status-text"></span>
+      <button type="button" id="status-close" class="text-current opacity-70 hover:opacity-100 px-1.5 text-base leading-none">&times;</button>
+    </div>
+
+    <!-- Topic Input & Image Upload Card -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-2.5 sm:p-3">
+      <form id="ask-form" class="flex flex-col gap-2">
+        <!-- Image Preview Bar -->
+        <div id="image-preview-bar" class="hidden items-center gap-2.5 bg-slate-50 border border-slate-200 rounded-xl p-2">
+          <img id="image-preview-thumb" src="" alt="معاينة الصورة المرفقة" class="w-12 h-12 object-cover rounded-lg border border-slate-300 shrink-0" />
+          <div class="flex-1 min-w-0">
+            <p id="image-preview-name" class="text-xs font-bold text-slate-700 truncate">صورة مرفقة</p>
+            <p class="text-[11px] text-slate-500">سيتم تحليل الصورة وشرحها على السبورة</p>
+          </div>
+          <button type="button" id="remove-image-btn" class="w-7 h-7 rounded-lg bg-rose-100 text-rose-600 hover:bg-rose-200 flex items-center justify-center font-bold text-base shrink-0" title="إزالة الصورة">&times;</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- Image Upload Label (mobile & iframe safe) -->
+          <label for="image-input" class="cursor-pointer w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 flex items-center justify-center shrink-0 transition border border-slate-200" title="إرفاق صورة مسألة أو صفحة">
+            <svg width="20" height="20" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            <input id="image-input" type="file" accept="image/*" class="sr-only" />
+          </label>
+
+          <!-- Voice Mic Button -->
+          <button type="button" id="mic-btn" class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 flex items-center justify-center shrink-0 transition border border-slate-200" title="تحدث بالمايكروفون">
+            <svg width="20" height="20" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+            </svg>
+          </button>
+
+          <!-- Text Input -->
+          <input id="topic-input" type="text" placeholder="اكتب سؤالك أو الموضوع اللي حابب نشرحه..." autocomplete="off"
+            class="flex-1 min-w-0 h-10 sm:h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm sm:text-base font-semibold text-slate-800 placeholder:text-slate-400" />
+
+          <!-- Submit Button -->
+          <button type="submit" id="submit-btn" class="h-10 sm:h-11 px-4 sm:px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold text-sm sm:text-base flex items-center gap-1.5 shrink-0 shadow-sm transition disabled:opacity-60">
+            <span id="submit-label">اشرح لي</span>
+            <svg id="submit-spinner" width="16" height="16" class="hidden w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+            </svg>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Whiteboard Container (Tall & Mobile-Optimized) -->
+    <section class="bg-white rounded-2xl border-2 border-slate-200 shadow-md overflow-hidden flex flex-col">
+      <!-- Whiteboard Top Toolbar -->
+      <div class="bg-slate-50 border-b border-slate-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="lesson-title" class="text-xs sm:text-sm font-extrabold text-slate-800 truncate">اختر مثالاً أو اكتب سؤالك للبدء</span>
+          <span id="step-counter" class="hidden px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[11px] font-extrabold shrink-0"></span>
+        </div>
+
+        <!-- Drawing & Playback Tools -->
+        <div class="flex items-center gap-1 sm:gap-1.5">
+          <!-- Freehand Pen -->
+          <button type="button" id="pen-btn" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 flex items-center gap-1 transition" title="قلم للكتابة الحرة">
+            <svg width="14" height="14" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+            </svg>
+            <span class="hidden sm:inline">قلم</span>
+          </button>
+
+          <!-- Eraser -->
+          <button type="button" id="eraser-btn" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 flex items-center gap-1 transition" title="ممحاة خطك">
+            <svg width="14" height="14" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+            <span class="hidden sm:inline">مسح خطي</span>
+          </button>
+
+          <div class="w-px h-5 bg-slate-200 mx-0.5"></div>
+
+          <!-- Prev Step -->
+          <button type="button" id="prev-btn" class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 disabled:opacity-40 flex items-center justify-center transition" title="الخطوة السابقة" disabled>
+            <svg width="16" height="16" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+
+          <!-- Play / Pause -->
+          <button type="button" id="play-btn" class="px-3 h-8 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-bold text-xs flex items-center gap-1 transition" disabled>
+            <svg id="play-icon" width="14" height="14" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+            <span id="play-label">تشغيل</span>
+          </button>
+
+          <!-- Next Step -->
+          <button type="button" id="next-btn" class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 disabled:opacity-40 flex items-center justify-center transition" title="الخطوة التالية" disabled>
+            <svg width="16" height="16" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+
+          <!-- Replay -->
+          <button type="button" id="replay-btn" class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 disabled:opacity-40 flex items-center justify-center transition" title="إعادة من البداية" disabled>
+            <svg width="16" height="16" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tall Interactive SVG + Canvas Stage -->
+      <div id="board-stage" class="relative w-full board-grid min-h-[540px] sm:min-h-[620px] lg:min-h-[660px] flex items-center justify-center overflow-hidden select-none">
+        <!-- Empty State Overlay -->
+        <div id="empty-state" class="absolute inset-0 flex flex-col items-center justify-center text-center p-6 pointer-events-none z-10">
+          <div class="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-3 shadow-sm">
+            <svg width="36" height="36" class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+          </div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-800 mb-1">أهلاً بك في السبورة الذكية!</h2>
+          <p class="text-xs sm:text-sm text-slate-500 max-w-md font-semibold leading-relaxed">
+            اكتب أي مسألة أو سؤال، أو صوّر تمريناً وأرفقه، أو اضغط على أحد الأمثلة بالأعلى لنبدأ الشرح بالرسم والصوت.
+          </p>
+        </div>
+
+        <!-- AI Vector SVG Board (1000x700 logical coordinates) -->
+        <svg id="ai-svg" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet" class="w-full h-full min-h-[540px] sm:min-h-[620px] lg:min-h-[660px] block">
+          <defs id="svg-defs"></defs>
+          <g id="svg-layer"></g>
+        </svg>
+
+        <!-- Freehand User Annotation Canvas -->
+        <canvas id="draw-canvas" class="absolute inset-0 w-full h-full pointer-events-none z-20"></canvas>
+      </div>
+
+      <!-- Live Voice Caption Bar -->
+      <div class="bg-slate-900 text-white px-4 py-3 flex items-start gap-2.5">
+        <div id="speaking-dot" class="w-2.5 h-2.5 rounded-full bg-slate-500 mt-1.5 shrink-0 transition-colors"></div>
+        <p id="caption-text" class="text-sm sm:text-base font-semibold leading-relaxed text-slate-100 flex-1">
+          الشرح الصوتي سيظهر هنا بالتزامن مع الرسم على السبورة...
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (() => {
+      // ---------- Built-in Rich Demo Presets (Work offline / in static preview too) ----------
+      const PRESETS = {
+        equation: {
+          title: 'حل معادلة من الدرجة الأولى: 2x + 5 = 15',
+          steps: [
+            {
+              id: 1,
+              speech: 'أهلاً فيك يا بطل! اليوم بدنا نحل معادلة سهلة كتير: اتنين إكس زائد خمسة يساوي خمستعش. هدفنا نخلي الإكس لحالها بطرف.',
+              actions: [
+                { type: 'clear' },
+                { type: 'box', x: 140, y: 25, w: 720, h: 75, color: '#eef2ff', stroke: '#4f46e5', radius: 16 },
+                { type: 'text', x: 500, y: 74, text: 'حل المعادلة: 2x + 5 = 15', size: 36, color: '#1e1b4b', align: 'center', bold: true, dir: 'rtl' }
+              ]
+            },
+            {
+              id: 2,
+              speech: 'أول خطوة، بدنا نتخلص من الزائد خمسة. مشان هيك مننقص خمسة من الطرفين متل الميزان تماماً.',
+              actions: [
+                { type: 'text', x: 500, y: 165, text: '1) نطرح 5 من الطرفين:', size: 30, color: '#334155', align: 'center', bold: true, dir: 'rtl' },
+                { type: 'text', x: 500, y: 230, text: '2x + 5 - 5 = 15 - 5', size: 36, color: '#0369a1', align: 'center', bold: true, dir: 'ltr' },
+                { type: 'arrow', x1: 500, y1: 255, x2: 500, y2: 305, color: '#64748b', width: 4 }
+              ]
+            },
+            {
+              id: 3,
+              speech: 'ممتاز! الخمسة مع الناقص خمسة بتروح، وبضل عنا اتنين إكس يساوي عشرة.',
+              actions: [
+                { type: 'box', x: 310, y: 318, w: 380, h: 76, color: '#f0f9ff', stroke: '#0284c7', radius: 14 },
+                { type: 'text', x: 500, y: 368, text: '2x = 10', size: 40, color: '#0c4a6e', align: 'center', bold: true, dir: 'ltr' }
+              ]
+            },
+            {
+              id: 4,
+              speech: 'هلأ بقي عنا الاتنين مضروبة بالإكس. منقسم الطرفين على اتنين، وبيطلع معنا الجواب النهائي: إكس يساوي خمسة! برافو عليك.',
+              actions: [
+                { type: 'text', x: 500, y: 455, text: '2) نقسم الطرفين على 2:', size: 30, color: '#334155', align: 'center', bold: true, dir: 'rtl' },
+                { type: 'box', x: 320, y: 495, w: 360, h: 92, color: '#ecfdf5', stroke: '#059669', radius: 18 },
+                { type: 'text', x: 500, y: 554, text: 'x = 5', size: 44, color: '#065f46', align: 'center', bold: true, dir: 'ltr' }
+              ]
+            }
+          ]
+        },
+        pythagoras: {
+          title: 'نظرية فيثاغورس للمثلث القائم',
+          steps: [
+            {
+              id: 1,
+              speech: 'مرحبا! اليوم رح نشرح نظرية فيثاغورس اللي منستخدمها دايماً مع المثلث القائم الزاوية.',
+              actions: [
+                { type: 'clear' },
+                { type: 'box', x: 160, y: 25, w: 680, h: 72, color: '#ecfdf5', stroke: '#059669', radius: 16 },
+                { type: 'text', x: 500, y: 72, text: 'نظرية فيثاغورس', size: 38, color: '#064e3b', align: 'center', bold: true, dir: 'rtl' }
+              ]
+            },
+            {
+              id: 2,
+              speech: 'تخيل عنا مثلث قائم، ضلعيه القائمين طولهن تلاتة وأربعة، والوتر هو الضلع الطويل المقابل للزاوية القائمة.',
+              actions: [
+                { type: 'line', x1: 240, y1: 160, x2: 240, y2: 410, color: '#0f172a', width: 5 },
+                { type: 'line', x1: 240, y1: 410, x2: 600, y2: 410, color: '#0f172a', width: 5 },
+                { type: 'line', x1: 240, y1: 160, x2: 600, y2: 410, color: '#dc2626', width: 6 },
+                { type: 'text', x: 185, y: 295, text: 'a = 3', size: 32, color: '#0369a1', align: 'center', bold: true, dir: 'ltr' },
+                { type: 'text', x: 420, y: 455, text: 'b = 4', size: 32, color: '#0369a1', align: 'center', bold: true, dir: 'ltr' },
+                { type: 'text', x: 470, y: 250, text: 'c = ?', size: 34, color: '#dc2626', align: 'center', bold: true, dir: 'ltr' }
+              ]
+            },
+            {
+              id: 3,
+              speech: 'القاعدة بتقول: مربع الوتر يساوي مجموع مربعي الضلعين القائمين، يعني تلاتة تربيع زائد أربعة تربيع.',
+              actions: [
+                { type: 'box', x: 640, y: 165, w: 320, h: 110, color: '#eff6ff', stroke: '#2563eb', radius: 14 },
+                { type: 'text', x: 800, y: 215, text: 'c² = a² + b²', size: 34, color: '#1e3a8a', align: 'center', bold: true, dir: 'ltr' },
+                { type: 'text', x: 800, y: 260, text: 'c² = 3² + 4² = 9 + 16', size: 26, color: '#334155', align: 'center', bold: true, dir: 'ltr' }
+              ]
+            },
+            {
+              id: 4,
+              speech: 'تسعة زائد ستعش يساوي خمسة وعشرين، ومنأخد الجذر التربيعي فبيطلع طول الوتر يساوي خمسة!',
+              actions: [
+                { type: 'box', x: 260, y: 505, w: 480, h: 95, color: '#fef2f2', stroke: '#dc2626', radius: 18 },
+                { type: 'text', x: 500, y: 565, text: 'c = √25 = 5', size: 42, color: '#991b1b', align: 'center', bold: true, dir: 'ltr' }
+              ]
+            }
+          ]
+        },
+        photosynthesis: {
+          title: 'كيف تصنع النبتة غذاءها (البناء الضوئي)؟',
+          steps: [
+            {
+              id: 1,
+              speech: 'أهلاً فيك! اليوم رح نعرف سوا كيف النبتة بتطبخ أكلها لحالها بعملية اسمها البناء الضوئي.',
+              actions: [
+                { type: 'clear' },
+                { type: 'box', x: 150, y: 25, w: 700, h: 72, color: '#fef3c7', stroke: '#d97706', radius: 16 },
+                { type: 'text', x: 500, y: 72, text: 'عملية البناء الضوئي', size: 38, color: '#78350f', align: 'center', bold: true, dir: 'rtl' }
+              ]
+            },
+            {
+              id: 2,
+              speech: 'النبتة بتحتاج تلت شغلات أساسية: ضوء الشمس من فوق، والماء من الجذور، وثاني أكسيد الكربون من الهوا.',
+              actions: [
+                { type: 'circle', x: 200, y: 210, r: 58, color: '#fef08a', stroke: '#eab308' },
+                { type: 'text', x: 200, y: 220, text: 'الشمس', size: 28, color: '#854d0e', align: 'center', bold: true, dir: 'rtl' },
+                { type: 'box', x: 90, y: 315, w: 220, h: 72, color: '#e0f2fe', stroke: '#0284c7', radius: 14 },
+                { type: 'text', x: 200, y: 360, text: 'الماء (H₂O)', size: 28, color: '#075985', align: 'center', bold: true, dir: 'rtl' },
+                { type: 'box', x: 90, y: 420, w: 220, h: 72, color: '#f1f5f9', stroke: '#64748b', radius: 14 },
+                { type: 'text', x: 200, y: 465, text: 'CO₂ من الهواء', size: 26, color: '#334155', align: 'center', bold: true, dir: 'rtl' }
+              ]
+            },
+            {
+              id: 3,
+              speech: 'كل هدول بيفوتوا على الورقة الخضراء اللي فيها مادة الكلوروفيل، وهنيك بصير التفاعل.',
+              actions: [
+                { type: 'arrow', x1: 325, y1: 350, x2: 430, y2: 350, color: '#16a34a', width: 5 },
+                { type: 'box', x: 440, y: 270, w: 220, h: 160, color: '#dcfce7', stroke: '#16a34a', radius: 24 },
+                { type: 'text', x: 550, y: 345, text: 'الورقة الخضراء', size: 28, color: '#14532d', align: 'center', bold: true, dir: 'rtl' },
+                { type: 'text', x: 550, y: 388, text: '(الكلوروفيل)', size: 24, color: '#166534', align: 'center', bold: false, dir: 'rtl' }
+              ]
+            },
+            {
+              id: 4,
+              speech: 'وبالنتيجة، النبتة بتصنع سكر الجلوكوز كغذاء إلها، وبتعطينا غاز الأكسجين النقي اللي منتنفسه!',
+              actions: [
+                { type: 'arrow', x1: 670, y1: 350, x2: 755, y2: 350, color: '#059669', width: 5 },
+                { type: 'box', x: 765, y: 235, w: 195, h: 92, color: '#fef9c3', stroke: '#ca8a04', radius: 14 },
+                { type: 'text', x: 862, y: 292, text: 'سكر (غذاء)', size: 28, color: '#713f12', align: 'center', bold: true, dir: 'rtl' },
+                { type: 'box', x: 765, y: 375, w: 195, h: 92, color: '#ecfdf5', stroke: '#059669', radius: 14 },
+                { type: 'text', x: 862, y: 432, text: 'أكسجين O₂', size: 28, color: '#065f46', align: 'center', bold: true, dir: 'rtl' }
+              ]
+            }
+          ]
+        }
+      };
+
+      // ---------- DOM Elements ----------
+      const askForm = document.getElementById('ask-form');
+      const topicInput = document.getElementById('topic-input');
+      const imageInput = document.getElementById('image-input');
+      const imagePreviewBar = document.getElementById('image-preview-bar');
+      const imagePreviewThumb = document.getElementById('image-preview-thumb');
+      const imagePreviewName = document.getElementById('image-preview-name');
+      const removeImageBtn = document.getElementById('remove-image-btn');
+      const micBtn = document.getElementById('mic-btn');
+      const submitBtn = document.getElementById('submit-btn');
+      const submitLabel = document.getElementById('submit-label');
+      const submitSpinner = document.getElementById('submit-spinner');
+
+      const statusBanner = document.getElementById('status-banner');
+      const statusText = document.getElementById('status-text');
+      const statusClose = document.getElementById('status-close');
+
+      const lessonTitleEl = document.getElementById('lesson-title');
+      const stepCounterEl = document.getElementById('step-counter');
+      const emptyStateEl = document.getElementById('empty-state');
+      const svgLayer = document.getElementById('svg-layer');
+      const svgDefs = document.getElementById('svg-defs');
+      const captionText = document.getElementById('caption-text');
+      const speakingDot = document.getElementById('speaking-dot');
+
+      const prevBtn = document.getElementById('prev-btn');
+      const playBtn = document.getElementById('play-btn');
+      const playIcon = document.getElementById('play-icon');
+      const playLabel = document.getElementById('play-label');
+      const nextBtn = document.getElementById('next-btn');
+      const replayBtn = document.getElementById('replay-btn');
+
+      const penBtn = document.getElementById('pen-btn');
+      const eraserBtn = document.getElementById('eraser-btn');
+      const drawCanvas = document.getElementById('draw-canvas');
+      const boardStage = document.getElementById('board-stage');
+
+      // ---------- State ----------
+      let currentLesson = null;
+      let currentStepIndex = 0;
+      let isPlaying = false;
+      let playbackSessionId = 0;
+      let attachedImage = null; // { base64, mimeType, name }
+      let audioCtx = null;
+      let currentAudioSource = null;
+      let ttsCache = new Map(); // stepIndex -> Promise<AudioBuffer|null>
+      let markerCounter = 0;
+
+      // ---------- Status Banner ----------
+      function showStatus(msg, type = 'info') {
+        statusBanner.classList.remove('hidden', 'bg-rose-50', 'border-rose-200', 'text-rose-800', 'bg-amber-50', 'border-amber-200', 'text-amber-800', 'bg-indigo-50', 'border-indigo-200', 'text-indigo-800');
+        if (type === 'error') {
+          statusBanner.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
+        } else if (type === 'warn') {
+          statusBanner.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-800');
+        } else {
+          statusBanner.classList.add('bg-indigo-50', 'border-indigo-200', 'text-indigo-800');
+        }
+        statusText.textContent = msg;
+      }
+
+      function hideStatus() {
+        statusBanner.classList.add('hidden');
+      }
+      statusClose.addEventListener('click', hideStatus);
+
+      // ---------- WebAudio Unlock & PCM Decoder ----------
+      function ensureAudioContext() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function stopCurrentAudio() {
+        if (currentAudioSource) {
+          try {
+            currentAudioSource.onended = null;
+            currentAudioSource.stop();
+          } catch (_) {}
+          currentAudioSource = null;
+        }
+        if ('speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+        }
+        speakingDot.classList.remove('bg-emerald-400', 'animate-pulse');
+        speakingDot.classList.add('bg-slate-500');
+      }
+
+      function decodePcmToAudioBuffer(base64, mimeType) {
+        if (!audioCtx) return null;
+        const binStr = atob(base64);
+        const len = binStr.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+          bytes[i] = binStr.charCodeAt(i);
+        }
+        const rateMatch = /rate=(\d+)/i.exec(mimeType || '');
+        const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+        const int16 = new Int16Array(bytes.buffer, 0, Math.floor(bytes.byteLength / 2));
+        const float32 = new Float32Array(int16.length);
+        for (let i = 0; i < int16.length; i++) {
+          float32[i] = int16[i] / 32768;
+        }
+        const buffer = audioCtx.createBuffer(1, float32.length, sampleRate);
+        buffer.copyToChannel(float32, 0);
+        return buffer;
+      }
+
+      async function fetchTtsBuffer(text, sessionId) {
+        if (!text) return null;
+        try {
+          const res = await fetch('/api/tts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text })
+          });
+          if (!res.ok) return null;
+          const data = await res.json();
+          if (sessionId !== playbackSessionId || !data.audioBase64) return null;
+          ensureAudioContext();
+          return decodePcmToAudioBuffer(data.audioBase64, data.mimeType);
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function getStepAudioPromise(index, sessionId) {
+        if (ttsCache.has(index)) return ttsCache.get(index);
+        const step = currentLesson?.steps?.[index];
+        if (!step) return Promise.resolve(null);
+        const p = fetchTtsBuffer(step.speech, sessionId);
+        ttsCache.set(index, p);
+        return p;
+      }
+
+      function playSpeechFallback(text, sessionId) {
+        return new Promise((resolve) => {
+          if (sessionId !== playbackSessionId) return resolve();
+          speakingDot.classList.remove('bg-slate-500');
+          speakingDot.classList.add('bg-emerald-400', 'animate-pulse');
+
+          if ('speechSynthesis' in window) {
+            try {
+              const utter = new SpeechSynthesisUtterance(text);
+              utter.lang = 'ar-SA';
+              utter.rate = 1.02;
+              const voices = window.speechSynthesis.getVoices();
+              const arVoice = voices.find(v => v.lang && v.lang.startsWith('ar'));
+              if (arVoice) utter.voice = arVoice;
+              let done = false;
+              const finish = () => {
+                if (done) return;
+                done = true;
+                resolve();
+              };
+              utter.onend = finish;
+              utter.onerror = finish;
+              window.speechSynthesis.speak(utter);
+              // Safety timeout in case speechSynthesis hangs on mobile
+              const estMs = Math.max(3200, Math.min(12000, text.length * 75));
+              setTimeout(finish, estMs);
+              return;
+            } catch (_) {}
+          }
+          const estMs = Math.max(3000, Math.min(9000, text.length * 70));
+          setTimeout(resolve, estMs);
+        });
+      }
+
+      async function playStepAudio(index, sessionId) {
+        const step = currentLesson?.steps?.[index];
+        if (!step || !step.speech) return;
+
+        // Prefetch next step in parallel while current audio loads/plays
+        if (index + 1 < currentLesson.steps.length) {
+          getStepAudioPromise(index + 1, sessionId);
+        }
+
+        const buffer = await getStepAudioPromise(index, sessionId);
+        if (sessionId !== playbackSessionId || !isPlaying) return;
+
+        if (buffer && audioCtx) {
+          await new Promise((resolve) => {
+            if (sessionId !== playbackSessionId || !isPlaying) return resolve();
+            const source = audioCtx.createBufferSource();
+            source.buffer = buffer;
+            source.connect(audioCtx.destination);
+            currentAudioSource = source;
+            speakingDot.classList.remove('bg-slate-500');
+            speakingDot.classList.add('bg-emerald-400', 'animate-pulse');
+            source.onended = () => {
+              if (currentAudioSource === source) currentAudioSource = null;
+              speakingDot.classList.remove('bg-emerald-400', 'animate-pulse');
+              speakingDot.classList.add('bg-slate-500');
+              resolve();
+            };
+            source.start(0);
+          });
+        } else {
+          await playSpeechFallback(step.speech, sessionId);
+          speakingDot.classList.remove('bg-emerald-400', 'animate-pulse');
+          speakingDot.classList.add('bg-slate-500');
+        }
+      }
+
+      // ---------- SVG Whiteboard Renderer ----------
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+
+      function clearBoard() {
+        svgLayer.innerHTML = '';
+        svgDefs.innerHTML = '';
+      }
+
+      function getArrowMarker(color) {
+        const id = 'arrow-' + (++markerCounter);
+        const marker = document.createElementNS(SVG_NS, 'marker');
+        marker.setAttribute('id', id);
+        marker.setAttribute('viewBox', '0 0 10 10');
+        marker.setAttribute('refX', '8');
+        marker.setAttribute('refY', '5');
+        marker.setAttribute('markerWidth', '6');
+        marker.setAttribute('markerHeight', '6');
+        marker.setAttribute('orient', 'auto-start-reverse');
+        const path = document.createElementNS(SVG_NS, 'path');
+        path.setAttribute('d', 'M 0 1.5 L 10 5 L 0 8.5 z');
+        path.setAttribute('fill', color || '#334155');
+        marker.appendChild(path);
+        svgDefs.appendChild(marker);
+        return `url(#${id})`;
+      }
+
+      function animateStroke(el, length, durationMs = 550) {
+        el.style.strokeDasharray = `${length}`;
+        el.style.strokeDashoffset = `${length}`;
+        el.style.transition = `stroke-dashoffset ${durationMs}ms cubic-bezier(0.22, 1, 0.36, 1)`;
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            el.style.strokeDashoffset = '0';
+          });
+        });
+      }
+
+      function renderAction(action, animate = true) {
+        if (!action || !action.type) return;
+        if (action.type === 'clear') {
+          clearBoard();
+          return;
+        }
+
+        if (action.type === 'box') {
+          const rect = document.createElementNS(SVG_NS, 'rect');
+          rect.setAttribute('x', action.x ?? 100);
+          rect.setAttribute('y', action.y ?? 100);
+          rect.setAttribute('width', action.w ?? 200);
+          rect.setAttribute('height', action.h ?? 80);
+          rect.setAttribute('rx', action.radius ?? 14);
+          rect.setAttribute('fill', action.color || '#f8fafc');
+          rect.setAttribute('stroke', action.stroke || '#334155');
+          rect.setAttribute('stroke-width', action.width || 3);
+          if (animate) rect.classList.add('svg-fade-in');
+          svgLayer.appendChild(rect);
+          return;
+        }
+
+        if (action.type === 'circle') {
+          const c = document.createElementNS(SVG_NS, 'circle');
+          c.setAttribute('cx', action.x ?? 500);
+          c.setAttribute('cy', action.y ?? 350);
+          c.setAttribute('r', action.r ?? 50);
+          c.setAttribute('fill', action.color || '#fef9c3');
+          c.setAttribute('stroke', action.stroke || '#ca8a04');
+          c.setAttribute('stroke-width', action.width || 3);
+          if (animate) c.classList.add('svg-fade-in');
+          svgLayer.appendChild(c);
+          return;
+        }
+
+        if (action.type === 'line' || action.type === 'arrow') {
+          const x1 = Number(action.x1 ?? 100);
+          const y1 = Number(action.y1 ?? 100);
+          const x2 = Number(action.x2 ?? 300);
+          const y2 = Number(action.y2 ?? 100);
+          const color = action.color || '#0f172a';
+          const line = document.createElementNS(SVG_NS, 'line');
+          line.setAttribute('x1', x1);
+          line.setAttribute('y1', y1);
+          line.setAttribute('x2', x2);
+          line.setAttribute('y2', y2);
+          line.setAttribute('stroke', color);
+          line.setAttribute('stroke-width', action.width || 4);
+          line.setAttribute('stroke-linecap', 'round');
+          if (action.type === 'arrow') {
+            line.setAttribute('marker-end', getArrowMarker(color));
+          }
+          svgLayer.appendChild(line);
+          if (animate) {
+            const len = Math.hypot(x2 - x1, y2 - y1) || 100;
+            animateStroke(line, len, 500);
+          }
+          return;
+        }
+
+        if (action.type === 'text') {
+          const txt = document.createElementNS(SVG_NS, 'text');
+          txt.setAttribute('x', action.x ?? 500);
+          txt.setAttribute('y', action.y ?? 100);
+          const size = Math.max(24, Number(action.size || 30));
+          txt.setAttribute('font-size', size);
+          txt.setAttribute('fill', action.color || '#0f172a');
+          txt.setAttribute('font-weight', action.bold === false ? '600' : '800');
+          const dir = action.dir === 'ltr' ? 'ltr' : 'rtl';
+          txt.setAttribute('direction', dir);
+          txt.setAttribute('unicode-bidi', 'plaintext');
+
+          let anchor = 'middle';
+          if (action.align === 'left') anchor = dir === 'rtl' ? 'end' : 'start';
+          else if (action.align === 'right') anchor = dir === 'rtl' ? 'start' : 'end';
+          txt.setAttribute('text-anchor', anchor);
+          txt.textContent = action.text || '';
+          if (animate) txt.classList.add('svg-fade-in');
+          svgLayer.appendChild(txt);
+        }
+      }
+
+      function renderUpToStep(targetIndex, animateLast = true) {
+        if (!currentLesson || !Array.isArray(currentLesson.steps)) return;
+        clearBoard();
+        for (let i = 0; i <= targetIndex; i++) {
+          const step = currentLesson.steps[i];
+          if (!step || !Array.isArray(step.actions)) continue;
+          const shouldAnimate = animateLast && i === targetIndex;
+          step.actions.forEach((act) => renderAction(act, shouldAnimate));
+        }
+        const cur = currentLesson.steps[targetIndex];
+        captionText.textContent = cur?.speech || '';
+        updateControlsUI();
+      }
+
+      function updateControlsUI() {
+        const hasSteps = Boolean(currentLesson?.steps?.length);
+        const total = currentLesson?.steps?.length || 0;
+        emptyStateEl.classList.toggle('hidden', hasSteps);
+        stepCounterEl.classList.toggle('hidden', !hasSteps);
+        if (hasSteps) {
+          stepCounterEl.textContent = `الخطوة ${currentStepIndex + 1} من ${total}`;
+        }
+        prevBtn.disabled = !hasSteps || currentStepIndex <= 0;
+        nextBtn.disabled = !hasSteps || currentStepIndex >= total - 1;
+        playBtn.disabled = !hasSteps;
+        replayBtn.disabled = !hasSteps;
+
+        if (isPlaying) {
+          playLabel.textContent = 'إيقاف';
+          playIcon.innerHTML = '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>';
+          playBtn.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
+          playBtn.classList.add('bg-amber-600', 'hover:bg-amber-700');
+        } else {
+          playLabel.textContent = 'تشغيل';
+          playIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+          playBtn.classList.remove('bg-amber-600', 'hover:bg-amber-700');
+          playBtn.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
+        }
+      }
+
+      async function playFromStep(startIndex) {
+        if (!currentLesson?.steps?.length) return;
+        playbackSessionId++;
+        const sessionId = playbackSessionId;
+        stopCurrentAudio();
+        isPlaying = true;
+        currentStepIndex = startIndex;
+        updateControlsUI();
+
+        for (let i = startIndex; i < currentLesson.steps.length; i++) {
+          if (sessionId !== playbackSessionId || !isPlaying) break;
+          currentStepIndex = i;
+          // Draw immediately without waiting for TTS
+          renderUpToStep(i, true);
+          await playStepAudio(i, sessionId);
+          if (sessionId !== playbackSessionId || !isPlaying) break;
+        }
+
+        if (sessionId === playbackSessionId) {
+          isPlaying = false;
+          updateControlsUI();
+        }
+      }
+
+      function pausePlayback() {
+        playbackSessionId++;
+        isPlaying = false;
+        stopCurrentAudio();
+        updateControlsUI();
+      }
+
+      function loadLesson(lesson, autoPlay = true) {
+        pausePlayback();
+        ttsCache = new Map();
+        currentLesson = lesson;
+        currentStepIndex = 0;
+        lessonTitleEl.textContent = lesson.title || 'درس تفاعلي';
+        if (autoPlay) {
+          playFromStep(0);
+        } else {
+          renderUpToStep(0, true);
+        }
+      }
+
+      // ---------- Preset Buttons ----------
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          ensureAudioContext();
+          hideStatus();
+          const key = btn.getAttribute('data-preset');
+          if (PRESETS[key]) loadLesson(PRESETS[key], true);
+        });
+      });
+
+      // ---------- Playback Controls ----------
+      playBtn.addEventListener('click', () => {
+        ensureAudioContext();
+        if (isPlaying) {
+          pausePlayback();
+        } else {
+          const total = currentLesson?.steps?.length || 0;
+          const idx = currentStepIndex >= total - 1 ? 0 : currentStepIndex;
+          playFromStep(idx);
+        }
+      });
+
+      prevBtn.addEventListener('click', () => {
+        ensureAudioContext();
+        if (currentStepIndex > 0) {
+          pausePlayback();
+          currentStepIndex--;
+          renderUpToStep(currentStepIndex, true);
+        }
+      });
+
+      nextBtn.addEventListener('click', () => {
+        ensureAudioContext();
+        const total = currentLesson?.steps?.length || 0;
+        if (currentStepIndex < total - 1) {
+          pausePlayback();
+          currentStepIndex++;
+          renderUpToStep(currentStepIndex, true);
+        }
+      });
+
+      replayBtn.addEventListener('click', () => {
+        ensureAudioContext();
+        playFromStep(0);
+      });
+
+      // ---------- Image Upload & Paste ----------
+      function handleImageFile(file) {
+        if (!file || !file.type.startsWith('image/')) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = String(reader.result || '');
+          const commaIdx = result.indexOf(',');
+          const base64 = commaIdx >= 0 ? result.slice(commaIdx + 1) : result;
+          attachedImage = {
+            base64,
+            mimeType: file.type || 'image/jpeg',
+            name: file.name || 'صورة مرفقة'
+          };
+          imagePreviewThumb.src = result;
+          imagePreviewName.textContent = attachedImage.name;
+          imagePreviewBar.classList.remove('hidden');
+          imagePreviewBar.classList.add('flex');
+        };
+        reader.readAsDataURL(file);
+      }
+
+      imageInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (file) handleImageFile(file);
+        imageInput.value = '';
+      });
+
+      document.addEventListener('paste', (e) => {
+        const items = e.clipboardData?.items || [];
+        for (const item of items) {
+          if (item.type.startsWith('image/')) {
+            const file = item.getAsFile();
+            if (file) handleImageFile(file);
+            break;
+          }
+        }
+      });
+
+      removeImageBtn.addEventListener('click', () => {
+        attachedImage = null;
+        imagePreviewThumb.src = '';
+        imagePreviewBar.classList.add('hidden');
+        imagePreviewBar.classList.remove('flex');
+      });
+
+      // ---------- Voice Input (SpeechRecognition) ----------
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let recognition = null;
+      let isRecording = false;
+
+      if (SpeechRec) {
+        recognition = new SpeechRec();
+        recognition.lang = 'ar-SY';
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+
+        recognition.onresult = (e) => {
+          const transcript = e.results?.[0]?.[0]?.transcript || '';
+          if (transcript) {
+            topicInput.value = transcript;
+          }
+        };
+        recognition.onerror = () => {
+          isRecording = false;
+          micBtn.classList.remove('mic-recording', 'bg-rose-500', 'text-white');
+        };
+        recognition.onend = () => {
+          isRecording = false;
+          micBtn.classList.remove('mic-recording', 'bg-rose-500', 'text-white');
+        };
+      }
+
+      micBtn.addEventListener('click', () => {
+        ensureAudioContext();
+        if (!recognition) {
+          showStatus('متصفحك لا يدعم الإدخال الصوتي المباشر، يمكنك الكتابة في الخانة.', 'warn');
+          return;
+        }
+        if (isRecording) {
+          recognition.stop();
+          isRecording = false;
+          micBtn.classList.remove('mic-recording', 'bg-rose-500', 'text-white');
+        } else {
+          pausePlayback();
+          try {
+            recognition.start();
+            isRecording = true;
+            micBtn.classList.add('mic-recording', 'bg-rose-500', 'text-white');
+          } catch (_) {}
+        }
+      });
+
+      // ---------- Ask AI (/api/board) ----------
+      function setLoading(loading) {
+        submitBtn.disabled = loading;
+        submitLabel.textContent = loading ? 'جاري التحضير...' : 'اشرح لي';
+        submitSpinner.classList.toggle('hidden', !loading);
+      }
+
+      askForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        ensureAudioContext();
+        hideStatus();
+
+        const query = topicInput.value.trim();
+        if (!query && !attachedImage) {
+          showStatus('اكتب سؤالك أو أرفق صورة لنبدأ الشرح.', 'warn');
+          topicInput.focus();
+          return;
+        }
+
+        pausePlayback();
+        setLoading(true);
+
+        const parts = [];
+        if (query) {
+          parts.push({ text: query });
+        } else {
+          parts.push({ text: 'اشرح ما في هذه الصورة خطوة بخطوة على السبورة بأسلوب واضح ومفهوم.' });
+        }
+        if (attachedImage) {
+          parts.push({
+            inlineData: {
+              mimeType: attachedImage.mimeType,
+              data: attachedImage.base64
+            }
+          });
+        }
+
+        try {
+          const res = await fetch('/api/board', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ parts })
+          });
+
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !Array.isArray(data.steps) || data.steps.length === 0) {
+            throw new Error(data.error || 'تعذر الاتصال بخادم الشرح');
+          }
+
+          topicInput.value = '';
+          if (attachedImage) removeImageBtn.click();
+          loadLesson(data, true);
+        } catch (err) {
+          // Graceful fallback if running in static preview without Vercel /api/
+          showStatus('وضع المعاينة: الخادم غير متصل هنا. عند النشر على Vercel سيعمل الذكاء الاصطناعي والصوت مباشرة، ويمكنك الآن تجربة الأمثلة الجاهزة بالأعلى.', 'warn');
+        } finally {
+          setLoading(false);
+        }
+      });
+
+      // ---------- Freehand Pen & Eraser Canvas ----------
+      let drawMode = 'none'; // 'none' | 'pen'
+      let isDrawing = false;
+      const ctx = drawCanvas.getContext('2d');
+
+      function resizeDrawCanvas() {
+        const rect = boardStage.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        drawCanvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        drawCanvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = '#ef4444';
+      }
+      window.addEventListener('resize', resizeDrawCanvas);
+      resizeDrawCanvas();
+
+      penBtn.addEventListener('click', () => {
+        if (drawMode === 'pen') {
+          drawMode = 'none';
+          drawCanvas.classList.add('pointer-events-none');
+          penBtn.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-600');
+          penBtn.classList.add('bg-white', 'text-slate-700', 'border-slate-200');
+        } else {
+          drawMode = 'pen';
+          resizeDrawCanvas();
+          drawCanvas.classList.remove('pointer-events-none');
+          penBtn.classList.remove('bg-white', 'text-slate-700', 'border-slate-200');
+          penBtn.classList.add('bg-indigo-600', 'text-white', 'border-indigo-600');
+        }
+      });
+
+      eraserBtn.addEventListener('click', () => {
+        ctx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+      });
+
+      function getPointerPos(ev) {
+        const rect = drawCanvas.getBoundingClientRect();
+        const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+        const clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+        return { x: clientX - rect.left, y: clientY - rect.top };
+      }
+
+      drawCanvas.addEventListener('pointerdown', (e) => {
+        if (drawMode !== 'pen') return;
+        isDrawing = true;
+        const pos = getPointerPos(e);
+        ctx.beginPath();
+        ctx.moveTo(pos.x, pos.y);
+      });
+
+      drawCanvas.addEventListener('pointermove', (e) => {
+        if (!isDrawing || drawMode !== 'pen') return;
+        const pos = getPointerPos(e);
+        ctx.lineTo(pos.x, pos.y);
+        ctx.stroke();
+      });
+
+      window.addEventListener('pointerup', () => {
+        isDrawing = false;
+      });
+    })();
+  </script>
+</body>
+</html>
