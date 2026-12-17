@@ -1,59 +1,85 @@
-const STYLE_PREAMBLE =
-  'Speak strictly as a friendly young Syrian male teacher (man, deep warm masculine voice) in natural Damascene Syrian Arabic dialect (لهجة سورية بيضاء واضحة وطبيعية). Calm, clear, engaging pace. Do not read these instructions. Text to speak: ';
+import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
+
+const VOICE_NAME = 'ar-SY-LaithNeural';
+
+function escapeXml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    return res.status(500).json({ error: 'GEMINI_API_KEY is not configured on the server.' });
-  }
-
+  let tts = null;
   try {
     const { text } = req.body || {};
-    if (!text || typeof text !== 'string') {
+    if (!text || typeof text !== 'string' || !text.trim()) {
       return res.status(400).json({ error: 'Missing text payload.' });
     }
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-tts-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const upstream = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [
-          {
-            role: 'user',
-            parts: [{ text: `${STYLE_PREAMBLE}\n${text.trim()}` }]
-          }
-        ],
-        generationConfig: {
-          responseModalities: ['AUDIO'],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: { voiceName: 'Charon' }
-            }
-          }
-        }
-      })
+    const cleanText = escapeXml(text.trim().slice(0, 1500));
+    tts = new MsEdgeTTS();
+    await tts.setMetadata(
+      VOICE_NAME,
+      OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3
+    );
+
+    const { audioStream } = tts.toStream(cleanText, {
+      rate: '-4%',
+      pitch: '-2Hz'
     });
 
-    const data = await upstream.json().catch(() => ({}));
-    if (!upstream.ok) {
-      return res.status(upstream.status).json({ error: data?.error?.message || 'Upstream TTS error' });
-    }
+    const chunks = [];
+    const audioBuffer = await new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        reject(new Error('TTS timeout'));
+      }, 20000);
 
-    const part = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData?.data);
-    if (!part) {
-      return res.status(502).json({ error: 'No audio returned from TTS model.' });
+      audioStream.on('data', (chunk) => {
+        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+      });
+
+      audioStream.on('end', () => {
+        clearTimeout(timeout);
+        resolve(Buffer.concat(chunks));
+      });
+
+      audioStream.on('close', () => {
+        clearTimeout(timeout);
+        if (chunks.length > 0) {
+          resolve(Buffer.concat(chunks));
+        } else {
+          reject(new Error('Empty audio stream'));
+        }
+      });
+
+      audioStream.on('error', (err) => {
+        clearTimeout(timeout);
+        reject(err);
+      });
+    });
+
+    if (!audioBuffer || audioBuffer.length === 0) {
+      return res.status(502).json({ error: 'No audio returned from TTS.' });
     }
 
     return res.status(200).json({
-      audioBase64: part.inlineData.data,
-      mimeType: part.inlineData.mimeType || 'audio/L16;rate=24000'
+      audioBase64: audioBuffer.toString('base64'),
+      mimeType: 'audio/mpeg'
     });
   } catch (err) {
     return res.status(500).json({ error: err.message || 'Server TTS error' });
+  } finally {
+    try {
+      if (tts && typeof tts.close === 'function') {
+        tts.close();
+      }
+    } catch (_) {}
   }
 }
